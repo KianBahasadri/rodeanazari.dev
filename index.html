@@ -248,8 +248,7 @@
   .intro-active .meta-line,
   .intro-active .focus-line,
   .intro-active .actions,
-  .intro-active #mgLeft,
-  .intro-active .grid .card {
+  .intro-active #mgLeft {
     opacity: 0;
   }
   .intro-active h1.hero-name {
@@ -268,9 +267,9 @@
   @keyframes cardPopIn {
     0% {
       opacity: 0;
-      transform: translateY(26px) scale(0.9);
+      transform: translateY(20px) scale(0.9);
       border-color: rgba(61, 220, 151, 0.65);
-      box-shadow: 0 0 26px rgba(61, 220, 151, 0.2);
+      box-shadow: 0 0 24px rgba(61, 220, 151, 0.2);
     }
     62% {
       opacity: 1;
@@ -293,8 +292,9 @@
   .intro-active #mgLeft.is-shown {
     animation: revealRail 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
-  .intro-active .grid .card.is-shown {
-    animation: cardPopIn 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  .grid .card.card-enter {
+    z-index: 2;
+    animation: cardPopIn 0.44s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
   @media (min-width: 1260px) and (max-width: 1439px) {
@@ -413,22 +413,17 @@
       const focus = document.querySelector(".focus-line");
       const actions = document.querySelector(".actions");
       const mgLeft = document.getElementById("mgLeft");
-      const cards = Array.from(document.querySelectorAll(".grid .card"));
+      const grid = document.getElementById("projects");
+      const cards = grid ? Array.from(grid.children) : [];
 
-      if (!h1) {
+      if (!h1 || !grid) {
         root.classList.remove("intro-active");
         return;
       }
 
-      let userScrolled = false;
-      const stopAutoScroll = () => { userScrolled = true; };
-      window.addEventListener("wheel", stopAutoScroll, { passive: true, once: true });
-      window.addEventListener("touchstart", stopAutoScroll, { passive: true, once: true });
-      window.addEventListener("keydown", (e) => {
-        if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", " ", "Home", "End"].includes(e.key)) {
-          stopAutoScroll();
-        }
-      }, { passive: true });
+      // Detach cards so the page stays stationary at scrollY = 0 while each card
+      // enters at the top-left (last project first) and pushes earlier ones down.
+      grid.innerHTML = "";
 
       // Compute exact delta to start the wordmark dead-center in the viewport
       const rect = h1.getBoundingClientRect();
@@ -469,30 +464,44 @@
         if (mgLeft) mgLeft.classList.add("is-shown");
       }, 1580);
 
-      // Step 4: Pop cards left-to-right, top-down and smoothly auto-scroll along
-      const cardStart = 1780;
-      const cardStep = 145;
-      cards.forEach((card, idx) => {
+      // Step 4: Bottom-up FLIP conveyor (cards[11] -> cards[0]).
+      // Page stays at the top; each newly prepended card pops in at top-left
+      // and smoothly slides existing cards across and down into their final order.
+      const cardStart = 1720;
+      const cardStep = 165;
+      cards.slice().reverse().forEach((card, stepIdx) => {
         setTimeout(() => {
-          card.classList.add("is-shown");
-          if (!userScrolled) {
-            const cRect = card.getBoundingClientRect();
-            const overflow = cRect.bottom - (window.innerHeight - 64);
-            if (overflow > 0) {
-              const targetY = Math.min(
-                document.documentElement.scrollHeight - window.innerHeight,
-                window.scrollY + overflow + 24
-              );
-              if (targetY > window.scrollY + 4) {
-                window.scrollTo({ top: targetY, behavior: "smooth" });
-              }
+          const existing = Array.from(grid.children);
+          const before = new Map(existing.map((el) => [el, el.getBoundingClientRect()]));
+
+          grid.prepend(card);
+          card.classList.add("card-enter");
+
+          const moved = [];
+          for (const el of existing) {
+            const prev = before.get(el);
+            const next = el.getBoundingClientRect();
+            const sx = prev.left - next.left;
+            const sy = prev.top - next.top;
+            if (Math.abs(sx) > 0.5 || Math.abs(sy) > 0.5) {
+              el.style.transition = "none";
+              el.style.transform = `translate(${sx}px, ${sy}px)`;
+              moved.push(el);
             }
           }
-        }, cardStart + idx * cardStep);
+
+          if (moved.length) {
+            void grid.offsetWidth;
+            for (const el of moved) {
+              el.style.transition = "transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)";
+              el.style.transform = "translate(0px, 0px)";
+            }
+          }
+        }, cardStart + stepIdx * cardStep);
       });
 
-      // Release intro classes cleanly after the final card finishes so hover states stay crisp
-      const totalDone = cardStart + cards.length * cardStep + 620;
+      // Release intro classes and inline FLIP styles so hover effects stay crisp
+      const totalDone = cardStart + cards.length * cardStep + 560;
       setTimeout(() => {
         root.classList.remove("intro-active");
         h1.style.opacity = "";
@@ -500,7 +509,11 @@
         if (focus) focus.classList.remove("is-shown");
         if (actions) actions.classList.remove("is-shown");
         if (mgLeft) mgLeft.classList.remove("is-shown");
-        cards.forEach((c) => c.classList.remove("is-shown"));
+        for (const el of cards) {
+          el.classList.remove("card-enter");
+          el.style.transition = "";
+          el.style.transform = "";
+        }
       }, totalDone);
     })();
   </script>
