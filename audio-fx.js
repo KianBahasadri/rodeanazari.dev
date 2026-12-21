@@ -3,6 +3,8 @@
 // playback (with lightweight procedural Web Audio fallback while buffers finish loading).
 //
 // Attempts autoplay on load and gracefully unlocks on the first user gesture if blocked.
+// Never starts HTMLAudioElement.play() at volume === 0 so Firefox's Block-Audio policy
+// cannot resolve silently and then pause when volume is raised.
 // Pauses music automatically when the secret YouTube video modal opens.
 //
 // Exports pure helpers when loaded in Node for characterization tests.
@@ -32,7 +34,7 @@
   };
 
   const STAGE_FREQS = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
-  const DEFAULT_VOL = 0.22;
+  const DEFAULT_VOL = 0.42;
 
   function clampVolume(v) {
     const n = Number(v);
@@ -69,7 +71,6 @@
   let userPaused = false;
   let autoplayPending = false;
   let pausedForModal = false;
-  let fadeTimer = null;
   let unlockArmed = false;
   let sfxPreloadStarted = false;
   const sfxBuffers = Object.create(null);
@@ -107,36 +108,30 @@
       music = new Audio(TRACKS[trackIndex].src);
       music.loop = false;
       music.preload = "metadata";
-      music.volume = 0;
+      music.volume = DEFAULT_VOL;
       music.addEventListener("ended", () => {
         skip(1, true);
       });
+      music.addEventListener("play", () => {
+        if (!music.paused) {
+          playing = true;
+          autoplayPending = false;
+          disarmUnlockListeners();
+          updateUI();
+        }
+      });
+      music.addEventListener("pause", () => {
+        if (!music.ended) {
+          playing = false;
+          if (!userPaused && !pausedForModal) {
+            autoplayPending = true;
+            armUnlockListeners();
+          }
+          updateUI();
+        }
+      });
     }
     return music;
-  }
-
-  function fadeVolume(target, ms, pauseWhenZero) {
-    const el = ensureMusic();
-    if (fadeTimer) {
-      clearInterval(fadeTimer);
-      fadeTimer = null;
-    }
-    const clamped = clampVolume(target);
-    const start = clampVolume(el.volume);
-    const steps = Math.max(1, Math.round(ms / 30));
-    let i = 0;
-    fadeTimer = setInterval(() => {
-      i++;
-      const t = i / steps;
-      el.volume = clampVolume(start + (clamped - start) * t);
-      if (i >= steps) {
-        clearInterval(fadeTimer);
-        fadeTimer = null;
-        if (pauseWhenZero && clamped === 0 && !playing) {
-          el.pause();
-        }
-      }
-    }, 30);
   }
 
   function updateUI() {
@@ -166,16 +161,16 @@
   function disarmUnlockListeners() {
     if (!unlockArmed) return;
     unlockArmed = false;
-    document.removeEventListener("pointerdown", onFirstGesture, true);
+    document.removeEventListener("click", onFirstGesture, true);
     document.removeEventListener("keydown", onFirstGesture, true);
     document.removeEventListener("touchstart", onFirstGesture, true);
+    document.removeEventListener("pointerdown", onFirstGesture, true);
   }
 
   function onFirstGesture(evt) {
     if (evt && evt.target && evt.target.closest && evt.target.closest("#musicPlayer")) {
       return;
     }
-    disarmUnlockListeners();
     if (autoplayPending && !userPaused) {
       startPlayback(true);
     }
@@ -184,43 +179,52 @@
   function armUnlockListeners() {
     if (unlockArmed) return;
     unlockArmed = true;
-    document.addEventListener("pointerdown", onFirstGesture, { capture: true, passive: true });
+    document.addEventListener("click", onFirstGesture, { capture: true, passive: true });
     document.addEventListener("keydown", onFirstGesture, { capture: true });
     document.addEventListener("touchstart", onFirstGesture, { capture: true, passive: true });
+    document.addEventListener("pointerdown", onFirstGesture, { capture: true, passive: true });
   }
 
-  function startPlayback(fromGesture) {
+  function startPlayback() {
     userPaused = false;
     pausedForModal = false;
     const el = ensureMusic();
     ensureContext();
     preloadSfx();
+    el.volume = DEFAULT_VOL;
 
     const p = el.play();
     if (p && typeof p.then === "function") {
       p.then(() => {
-        playing = true;
-        autoplayPending = false;
-        disarmUnlockListeners();
-        fadeVolume(DEFAULT_VOL, 500, false);
+        if (!el.paused) {
+          playing = true;
+          autoplayPending = false;
+          disarmUnlockListeners();
+        } else {
+          playing = false;
+          autoplayPending = true;
+          armUnlockListeners();
+        }
         updateUI();
       }).catch(() => {
         playing = false;
         if (!userPaused) {
           autoplayPending = true;
-          if (!fromGesture) {
-            armUnlockListeners();
-          }
+          armUnlockListeners();
         }
         updateUI();
       });
-    } else {
+    } else if (!el.paused) {
       playing = true;
       autoplayPending = false;
-      fadeVolume(DEFAULT_VOL, 500, false);
+      disarmUnlockListeners();
+      updateUI();
+    } else {
+      playing = false;
+      autoplayPending = true;
+      armUnlockListeners();
       updateUI();
     }
-    updateUI();
   }
 
   function pausePlayback() {
@@ -228,7 +232,9 @@
     autoplayPending = false;
     playing = false;
     disarmUnlockListeners();
-    fadeVolume(0, 220, true);
+    const el = ensureMusic();
+    el.pause();
+    el.volume = DEFAULT_VOL;
     updateUI();
   }
 
@@ -236,7 +242,7 @@
     if (playing) {
       pausePlayback();
     } else {
-      startPlayback(true);
+      startPlayback();
       playSwitch(true);
     }
   }
@@ -247,9 +253,10 @@
     const shouldPlay = playing || Boolean(autoPlay) || !userPaused;
     el.src = TRACKS[trackIndex].src;
     el.currentTime = 0;
+    el.volume = DEFAULT_VOL;
     updateUI();
     if (shouldPlay) {
-      startPlayback(true);
+      startPlayback();
     }
     playSwitch(delta > 0);
   }
@@ -281,63 +288,74 @@
     const c = ensureContext();
     if (!c) return;
     preloadSfx();
-    if (c.state !== "running") {
-      c.resume().catch(() => {});
-      return;
-    }
-    const buf = sfxBuffers[key];
-    if (buf) {
-      const src = c.createBufferSource();
-      src.buffer = buf;
-      if (options.rate) {
-        src.playbackRate.value = options.rate;
+
+    const trigger = (audioCtx) => {
+      const buf = sfxBuffers[key];
+      if (buf) {
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        if (options.rate) {
+          src.playbackRate.value = options.rate;
+        }
+        const gain = audioCtx.createGain();
+        gain.gain.value = clampVolume(options.volume == null ? 0.50 : options.volume);
+        src.connect(gain);
+        gain.connect(audioCtx.destination);
+        src.start();
+      } else if (typeof options.fallback === "function") {
+        options.fallback();
       }
-      const gain = c.createGain();
-      gain.gain.value = clampVolume(options.volume == null ? 0.28 : options.volume);
-      src.connect(gain);
-      gain.connect(c.destination);
-      src.start();
-    } else if (typeof options.fallback === "function") {
-      options.fallback();
+    };
+
+    if (c.state === "running") {
+      trigger(c);
+    } else if (c.state === "suspended") {
+      c.resume()
+        .then(() => {
+          if (!userPaused && c.state === "running") {
+            trigger(c);
+          }
+        })
+        .catch(() => {});
     }
   }
 
   function playHeroPop() {
     playSample("heroPop", {
-      volume: 0.22,
-      fallback: () => playTone(220, 480, 0.16, "triangle", 0.06, 0),
+      volume: 0.55,
+      fallback: () => playTone(220, 480, 0.16, "triangle", 0.12, 0),
     });
   }
 
   function playHeroDock() {
     playSample("heroDock", {
-      volume: 0.20,
-      fallback: () => playTone(380, 620, 0.12, "sine", 0.05, 0),
+      volume: 0.50,
+      fallback: () => playTone(380, 620, 0.12, "sine", 0.10, 0),
     });
   }
 
   function playSectionReveal() {
     playSample("sectionIn", {
-      volume: 0.14,
-      fallback: () => playTone(520, 680, 0.08, "sine", 0.035, 0),
+      volume: 0.38,
+      fallback: () => playTone(520, 680, 0.08, "sine", 0.08, 0),
     });
   }
 
   function playScanline(durationMs) {
     const rate = 2100 / Math.max(800, durationMs || 2100);
     playSample("scanline", {
-      volume: 0.24,
+      volume: 0.55,
       rate,
-      fallback: () => playTone(140, 480, Math.max(0.4, (durationMs || 2100) / 1000) * 0.85, "sine", 0.03, 0),
+      fallback: () => playTone(140, 480, Math.max(0.4, (durationMs || 2100) / 1000) * 0.85, "sine", 0.08, 0),
     });
   }
 
   function playSwitch(isOn) {
     playSample(isOn ? "switchOn" : "switchOff", {
-      volume: 0.22,
+      volume: 0.55,
       fallback: () => (isOn
-        ? playTone(440, 660, 0.085, "triangle", 0.075, 0)
-        : playTone(520, 320, 0.08, "triangle", 0.06, 0)),
+        ? playTone(440, 660, 0.085, "triangle", 0.14, 0)
+        : playTone(520, 320, 0.08, "triangle", 0.12, 0)),
     });
   }
 
@@ -345,23 +363,23 @@
     const idx = Math.max(0, Math.min(STAGE_FREQS.length - 1, (stage || 1) - 1));
     const base = STAGE_FREQS[idx];
     playSample("stageUnlock", {
-      volume: 0.26,
+      volume: 0.60,
       rate: 0.92 + idx * 0.055,
       fallback: () => {
-        playTone(base, base, 0.16, "triangle", 0.07, 0);
-        playTone(base * 1.25, base * 1.25, 0.18, "triangle", 0.065, 0.06);
-        playTone(base * 1.5, base * 1.5, 0.28, "sine", 0.08, 0.12);
+        playTone(base, base, 0.16, "triangle", 0.12, 0);
+        playTone(base * 1.25, base * 1.25, 0.18, "triangle", 0.11, 0.06);
+        playTone(base * 1.5, base * 1.5, 0.28, "sine", 0.13, 0.12);
       },
     });
   }
 
   function playWin() {
     playSample("win", {
-      volume: 0.32,
+      volume: 0.65,
       fallback: () => {
         const chord = [261.63, 329.63, 392.0, 493.88, 587.33];
         chord.forEach((f, i) => {
-          playTone(f, f * 1.004, 1.15, i % 2 === 0 ? "triangle" : "sine", 0.06, i * 0.07);
+          playTone(f, f * 1.004, 1.15, i % 2 === 0 ? "triangle" : "sine", 0.11, i * 0.07);
         });
       },
     });
@@ -370,9 +388,9 @@
   function playSpark() {
     const rate = 0.95 + Math.random() * 0.17;
     playSample("spark", {
-      volume: 0.12,
+      volume: 0.32,
       rate,
-      fallback: () => playTone(880 + Math.random() * 240, 420, 0.07, "sine", 0.03, 0),
+      fallback: () => playTone(880 + Math.random() * 240, 420, 0.07, "sine", 0.07, 0),
     });
   }
 
@@ -386,9 +404,12 @@
   function resumeAfterModal() {
     if (!userPaused && pausedForModal && music) {
       pausedForModal = false;
+      music.volume = DEFAULT_VOL;
       music.play().then(() => {
-        playing = true;
-        updateUI();
+        if (!music.paused) {
+          playing = true;
+          updateUI();
+        }
       }).catch(() => {});
     }
   }
@@ -403,12 +424,12 @@
     if (nextBtn) nextBtn.addEventListener("click", () => skip(1, true));
 
     updateUI();
-    // Attempt autoplay on load; if blocked, arm silent first-gesture unlock.
-    startPlayback(false);
+    // Attempt autoplay on load; if blocked, arm persistent first-gesture unlock.
+    startPlayback();
   }
 
   window.PortfolioAudio = {
-    play: () => startPlayback(true),
+    play: startPlayback,
     pause: pausePlayback,
     toggle,
     next: () => skip(1, true),
