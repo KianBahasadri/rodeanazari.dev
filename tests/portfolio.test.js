@@ -11,6 +11,8 @@ const { evaluateCircuit, SWITCH_NAMES, verticalCols } = require(path.join(ROOT, 
 const { GRID, OFFSET, snapToGrid, gridToDoc, buildPcbPath } = require(path.join(ROOT, "bg-circuit.js"));
 const {
   STAGE_FREQS,
+  CURSOR_SCALE_RATES,
+  CURSOR_MIN_INTERVAL_MS,
   TRACKS,
   SFX_FILES,
   MUSIC_SRC,
@@ -243,7 +245,7 @@ describe("audio-fx.js helpers and assets", () => {
     assert.equal(wrapTrackIndex(2, 1, 0), 0);
   });
 
-  it("ships 4 Kevin MacLeod tracks, 9 CC0 SFX files, and attribution", () => {
+  it("ships 4 Kevin MacLeod tracks, 10 Tron SFX files, cursor scale, and attribution", () => {
     assert.equal(TRACKS.length, 4);
     assert.equal(MUSIC_SRC, TRACKS[0].src);
     for (const track of TRACKS) {
@@ -256,9 +258,17 @@ describe("audio-fx.js helpers and assets", () => {
       assert.ok(fs.statSync(mp3Path).size > 100000, `track unexpectedly small: ${track.src}`);
     }
 
+    assert.ok(CURSOR_MIN_INTERVAL_MS > 0);
+    assert.ok(CURSOR_SCALE_RATES.length >= 4);
+    for (let i = 0; i < CURSOR_SCALE_RATES.length; i++) {
+      assert.ok(CURSOR_SCALE_RATES[i] > 0);
+      if (i > 0) assert.ok(CURSOR_SCALE_RATES[i] > CURSOR_SCALE_RATES[i - 1], "cursor rates must ascend");
+    }
+
     const sfxKeys = [
       "heroPop", "heroDock", "sectionIn", "scanline",
       "switchOn", "switchOff", "stageUnlock", "win", "spark",
+      "cursorTrace",
     ];
     assert.deepEqual(Object.keys(SFX_FILES).sort(), sfxKeys.sort());
     for (const key of sfxKeys) {
@@ -271,6 +281,6 @@ describe("audio-fx.js helpers and assets", () => {
     assert.ok(fs.existsSync(attrPath), "missing audio/ATTRIBUTION.txt");
     const attrText = fs.readFileSync(attrPath, "utf8");
     assert.ok(attrText.includes("Kevin MacLeod"), "ATTRIBUTION.txt missing Kevin MacLeod");
-    assert.ok(attrText.includes("Kenney"), "ATTRIBUTION.txt missing Kenney");
+    assert.ok(attrText.includes("Tron"), "ATTRIBUTION.txt missing Tron SFX note");
   });
 });

@@ -327,6 +327,8 @@
             } else if (dist > 5) {
               spawnBranch(cell.gx, cell.gy, now, 2);
             }
+            const speedNorm = Math.min(1, dist / 4);
+            window.PortfolioAudio?.playCursorTrace(speedNorm);
           }
           // Occasional short PCB branch radiating off the cursor path
           if (Math.random() < 0.42) {

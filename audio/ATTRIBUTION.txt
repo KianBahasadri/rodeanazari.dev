@@ -17,17 +17,9 @@ All music tracks re-encoded to 96 kbps 44.1 kHz stereo MP3 for fast static hosti
 
 ---
 
-Sound Effects (Creative Commons Zero v1.0 Universal — CC0 1.0 Public Domain)
-https://creativecommons.org/publicdomain/zero/1.0/
-
-Kenney.nl — Interface Sounds, Sci-Fi Sounds, and Digital Audio
-https://kenney.nl/assets/interface-sounds
-https://kenney.nl/assets/sci-fi-sounds
-https://kenney.nl/assets/digital-audio
-
-Sourced via CC0 GitHub mirrors:
-- https://github.com/Calinou/kenney-interface-sounds (open_003, maximize_006, glass_001, switch_002, switch_006, tick_002)
-- https://github.com/Boyquotes/kenney-sci-fi-sounds-for-godot (force_field_000 — looped/trimmed to 2.1s with fade-in/out for scanline sweep)
-- https://github.com/Boyquotes/kenney-digital-audio-for-godot (power_up_8, power_up_12)
-
-All sound effects re-encoded to 96 kbps 44.1 kHz stereo MP3 for universal browser playback.
+Sound Effects (Original Custom-Synthesized Assets)
+All 10 Tron-inspired sci-fi sound effects in audio/sfx/ (hero-pop, hero-dock,
+section-in, scanline, switch-on, switch-off, stage-unlock, win, spark, and
+cursor-trace) were custom-synthesized via deterministic stereo 44.1 kHz PCM
+synthesis specifically for this site and encoded to 128 kbps stereo MP3 with
+limiter protection. No third-party samples are used.

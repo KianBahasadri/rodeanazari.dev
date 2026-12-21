@@ -1,6 +1,7 @@
 // Corner vaporwave/synthwave music player (4-track Kevin MacLeod playlist, CC BY 4.0)
-// + real CC0 Kenney sound effects decoded into Web Audio AudioBuffers for zero-latency
-// playback (with lightweight procedural Web Audio fallback while buffers finish loading).
+// + 10 loud, custom-synthesized Tron-style SFX decoded into Web Audio AudioBuffers
+// and routed through a DynamicsCompressorNode bus so overlapping sounds hit hard
+// without clipping.
 //
 // Attempts autoplay on load and gracefully unlocks on the first user gesture if blocked.
 // Never starts HTMLAudioElement.play() at volume === 0 so Firefox's Block-Audio policy
@@ -31,10 +32,13 @@
     stageUnlock: "audio/sfx/stage-unlock.mp3",
     win: "audio/sfx/win.mp3",
     spark: "audio/sfx/spark.mp3",
+    cursorTrace: "audio/sfx/cursor-trace.mp3",
   };
 
   const STAGE_FREQS = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
-  const DEFAULT_VOL = 0.42;
+  const CURSOR_SCALE_RATES = [0.75, 0.89, 1.0, 1.12, 1.33, 1.5];
+  const CURSOR_MIN_INTERVAL_MS = 68;
+  const DEFAULT_VOL = 0.38;
 
   function clampVolume(v) {
     const n = Number(v);
@@ -52,6 +56,8 @@
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
       STAGE_FREQS,
+      CURSOR_SCALE_RATES,
+      CURSOR_MIN_INTERVAL_MS,
       TRACKS,
       SFX_FILES,
       MUSIC_SRC,
@@ -65,6 +71,7 @@
   }
 
   let ctx = null;
+  let sfxBus = null;
   let music = null;
   let trackIndex = 0;
   let playing = false;
@@ -73,6 +80,8 @@
   let pausedForModal = false;
   let unlockArmed = false;
   let sfxPreloadStarted = false;
+  let lastCursorSfxAt = 0;
+  let cursorStep = 0;
   const sfxBuffers = Object.create(null);
 
   function ensureContext() {
@@ -80,11 +89,27 @@
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
       ctx = new AudioCtx();
+      if (typeof ctx.createDynamicsCompressor === "function") {
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -10;
+        comp.knee.value = 12;
+        comp.ratio.value = 6;
+        comp.attack.value = 0.003;
+        comp.release.value = 0.12;
+        comp.connect(ctx.destination);
+        sfxBus = comp;
+      } else {
+        sfxBus = ctx.destination;
+      }
     }
     if (ctx.state === "suspended") {
       ctx.resume().catch(() => {});
     }
     return ctx;
+  }
+
+  function getOutputNode(audioCtx) {
+    return sfxBus || audioCtx.destination;
   }
 
   function preloadSfx() {
@@ -172,7 +197,7 @@
       return;
     }
     if (autoplayPending && !userPaused) {
-      startPlayback(true);
+      startPlayback();
     }
   }
 
@@ -268,16 +293,16 @@
     const t0 = c.currentTime + (delaySec || 0);
     const osc = c.createOscillator();
     const gain = c.createGain();
-    osc.type = type || "triangle";
+    osc.type = type || "sawtooth";
     osc.frequency.setValueAtTime(freqStart, t0);
     if (freqEnd && freqEnd !== freqStart) {
       osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t0 + duration);
     }
     gain.gain.setValueAtTime(0.0001, t0);
-    gain.gain.linearRampToValueAtTime(clampVolume(peakGain), t0 + 0.012);
+    gain.gain.linearRampToValueAtTime(clampVolume(peakGain), t0 + 0.01);
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
     osc.connect(gain);
-    gain.connect(c.destination);
+    gain.connect(getOutputNode(c));
     osc.start(t0);
     osc.stop(t0 + duration + 0.02);
   }
@@ -298,9 +323,9 @@
           src.playbackRate.value = options.rate;
         }
         const gain = audioCtx.createGain();
-        gain.gain.value = clampVolume(options.volume == null ? 0.50 : options.volume);
+        gain.gain.value = clampVolume(options.volume == null ? 0.85 : options.volume);
         src.connect(gain);
-        gain.connect(audioCtx.destination);
+        gain.connect(getOutputNode(audioCtx));
         src.start();
       } else if (typeof options.fallback === "function") {
         options.fallback();
@@ -322,40 +347,40 @@
 
   function playHeroPop() {
     playSample("heroPop", {
-      volume: 0.55,
-      fallback: () => playTone(220, 480, 0.16, "triangle", 0.12, 0),
+      volume: 0.90,
+      fallback: () => playTone(110, 293.66, 0.36, "sawtooth", 0.24, 0),
     });
   }
 
   function playHeroDock() {
     playSample("heroDock", {
-      volume: 0.50,
-      fallback: () => playTone(380, 620, 0.12, "sine", 0.10, 0),
+      volume: 0.88,
+      fallback: () => playTone(1174.66, 587.33, 0.24, "sawtooth", 0.22, 0),
     });
   }
 
   function playSectionReveal() {
     playSample("sectionIn", {
-      volume: 0.38,
-      fallback: () => playTone(520, 680, 0.08, "sine", 0.08, 0),
+      volume: 0.78,
+      fallback: () => playTone(620, 1480, 0.16, "sawtooth", 0.16, 0),
     });
   }
 
   function playScanline(durationMs) {
     const rate = 2100 / Math.max(800, durationMs || 2100);
     playSample("scanline", {
-      volume: 0.55,
+      volume: 0.95,
       rate,
-      fallback: () => playTone(140, 480, Math.max(0.4, (durationMs || 2100) / 1000) * 0.85, "sine", 0.08, 0),
+      fallback: () => playTone(146.83, 587.33, Math.max(0.4, (durationMs || 2100) / 1000) * 0.9, "sawtooth", 0.18, 0),
     });
   }
 
   function playSwitch(isOn) {
     playSample(isOn ? "switchOn" : "switchOff", {
-      volume: 0.55,
+      volume: 0.85,
       fallback: () => (isOn
-        ? playTone(440, 660, 0.085, "triangle", 0.14, 0)
-        : playTone(520, 320, 0.08, "triangle", 0.12, 0)),
+        ? playTone(330, 880, 0.12, "square", 0.20, 0)
+        : playTone(660, 260, 0.11, "square", 0.18, 0)),
     });
   }
 
@@ -363,34 +388,58 @@
     const idx = Math.max(0, Math.min(STAGE_FREQS.length - 1, (stage || 1) - 1));
     const base = STAGE_FREQS[idx];
     playSample("stageUnlock", {
-      volume: 0.60,
+      volume: 0.92,
       rate: 0.92 + idx * 0.055,
       fallback: () => {
-        playTone(base, base, 0.16, "triangle", 0.12, 0);
-        playTone(base * 1.25, base * 1.25, 0.18, "triangle", 0.11, 0.06);
-        playTone(base * 1.5, base * 1.5, 0.28, "sine", 0.13, 0.12);
+        playTone(base, base, 0.18, "sawtooth", 0.18, 0);
+        playTone(base * 1.25, base * 1.25, 0.20, "sawtooth", 0.17, 0.06);
+        playTone(base * 1.5, base * 1.5, 0.28, "triangle", 0.20, 0.12);
       },
     });
   }
 
   function playWin() {
     playSample("win", {
-      volume: 0.65,
+      volume: 0.95,
       fallback: () => {
-        const chord = [261.63, 329.63, 392.0, 493.88, 587.33];
+        const chord = [146.83, 220.0, 293.66, 369.99, 440.0, 587.33];
         chord.forEach((f, i) => {
-          playTone(f, f * 1.004, 1.15, i % 2 === 0 ? "triangle" : "sine", 0.11, i * 0.07);
+          playTone(f, f * 1.004, 1.2, i % 2 === 0 ? "sawtooth" : "triangle", 0.15, i * 0.06);
         });
       },
     });
   }
 
   function playSpark() {
-    const rate = 0.95 + Math.random() * 0.17;
+    const rate = 0.94 + Math.random() * 0.16;
     playSample("spark", {
-      volume: 0.32,
+      volume: 0.88,
       rate,
-      fallback: () => playTone(880 + Math.random() * 240, 420, 0.07, "sine", 0.07, 0),
+      fallback: () => playTone(2200, 320, 0.14, "sawtooth", 0.20, 0),
+    });
+  }
+
+  function playCursorTrace(speedNorm) {
+    if (userPaused) return;
+    // Never call ctx.resume() on mousemove before first click (avoids autoplay warnings).
+    if (!ctx || ctx.state !== "running") return;
+    const now = performance.now();
+    if (now - lastCursorSfxAt < CURSOR_MIN_INTERVAL_MS) return;
+    lastCursorSfxAt = now;
+
+    const speed = Math.max(0, Math.min(1, Number(speedNorm) || 0));
+    const baseIdx = Math.min(
+      CURSOR_SCALE_RATES.length - 1,
+      Math.floor(speed * (CURSOR_SCALE_RATES.length - 1))
+    );
+    const idx = (baseIdx + (cursorStep++ % 2)) % CURSOR_SCALE_RATES.length;
+    const rate = CURSOR_SCALE_RATES[idx];
+    const volume = 0.42 + speed * 0.24;
+
+    playSample("cursorTrace", {
+      volume,
+      rate,
+      fallback: () => playTone(587.33 * rate, 587.33 * rate * 0.98, 0.09, "triangle", volume * 0.28, 0),
     });
   }
 
@@ -444,6 +493,7 @@
     playStageUnlock,
     playWin,
     playSpark,
+    playCursorTrace,
     pauseForModal,
     resumeAfterModal,
   };
