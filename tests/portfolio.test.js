@@ -9,7 +9,15 @@ const vm = require("node:vm");
 const ROOT = path.resolve(__dirname, "..");
 const { evaluateCircuit, SWITCH_NAMES, verticalCols } = require(path.join(ROOT, "margin-game.js"));
 const { GRID, OFFSET, snapToGrid, gridToDoc, buildPcbPath } = require(path.join(ROOT, "bg-circuit.js"));
-const { STAGE_FREQS, MUSIC_SRC, DEFAULT_VOL, clampVolume } = require(path.join(ROOT, "audio-fx.js"));
+const {
+  STAGE_FREQS,
+  TRACKS,
+  SFX_FILES,
+  MUSIC_SRC,
+  DEFAULT_VOL,
+  clampVolume,
+  wrapTrackIndex,
+} = require(path.join(ROOT, "audio-fx.js"));
 
 function stateFromBits(bits) {
   const s = {};
@@ -173,7 +181,7 @@ describe("portfolio data and index.html wiring", () => {
     }
   });
 
-  it("wires scripts, mount elements, and header links in index.html", () => {
+  it("wires scripts, mount elements, corner player, and header links in index.html", () => {
     const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
     for (const token of [
       'id="bgCircuit"',
@@ -181,7 +189,11 @@ describe("portfolio data and index.html wiring", () => {
       'id="mgLeft"',
       'id="mgBottom"',
       'id="mgRight"',
+      'id="musicPlayer"',
+      'id="audioTrackName"',
+      'id="audioPrev"',
       'id="audioToggle"',
+      'id="audioNext"',
       'src="projects.js',
       'src="audio-fx.js',
       'src="margin-game.js',
@@ -194,6 +206,13 @@ describe("portfolio data and index.html wiring", () => {
     ]) {
       assert.ok(html.includes(token), `index.html missing ${token}`);
     }
+
+    const socialMatch = html.match(/<div class="social-row">([\s\S]*?)<\/div>/);
+    assert.ok(socialMatch, "index.html missing .social-row");
+    assert.ok(
+      !socialMatch[1].includes('id="audioToggle"'),
+      "audioToggle must live in the corner player, not .social-row"
+    );
   });
 });
 
@@ -215,12 +234,43 @@ describe("audio-fx.js helpers and assets", () => {
     assert.equal(clampVolume(Infinity), 0);
   });
 
-  it("ships the referenced CC-BY background music and attribution files", () => {
-    const mp3Path = path.join(ROOT, MUSIC_SRC);
+  it("wraps playlist indices cleanly in both directions", () => {
+    assert.equal(wrapTrackIndex(0, 1, 4), 1);
+    assert.equal(wrapTrackIndex(0, -1, 4), 3);
+    assert.equal(wrapTrackIndex(3, 1, 4), 0);
+    assert.equal(wrapTrackIndex(1, 5, 4), 2);
+    assert.equal(wrapTrackIndex(1, -5, 4), 0);
+    assert.equal(wrapTrackIndex(2, 1, 0), 0);
+  });
+
+  it("ships 4 Kevin MacLeod tracks, 9 CC0 SFX files, and attribution", () => {
+    assert.equal(TRACKS.length, 4);
+    assert.equal(MUSIC_SRC, TRACKS[0].src);
+    for (const track of TRACKS) {
+      assert.equal(typeof track.title, "string");
+      assert.ok(track.title.length > 0);
+      assert.equal(typeof track.artist, "string");
+      assert.ok(track.artist.length > 0);
+      const mp3Path = path.join(ROOT, track.src);
+      assert.ok(fs.existsSync(mp3Path), `missing track ${track.src}`);
+      assert.ok(fs.statSync(mp3Path).size > 100000, `track unexpectedly small: ${track.src}`);
+    }
+
+    const sfxKeys = [
+      "heroPop", "heroDock", "sectionIn", "scanline",
+      "switchOn", "switchOff", "stageUnlock", "win", "spark",
+    ];
+    assert.deepEqual(Object.keys(SFX_FILES).sort(), sfxKeys.sort());
+    for (const key of sfxKeys) {
+      const sfxPath = path.join(ROOT, SFX_FILES[key]);
+      assert.ok(fs.existsSync(sfxPath), `missing sfx ${SFX_FILES[key]}`);
+      assert.ok(fs.statSync(sfxPath).size > 500, `sfx unexpectedly small: ${SFX_FILES[key]}`);
+    }
+
     const attrPath = path.join(ROOT, "audio", "ATTRIBUTION.txt");
-    assert.ok(fs.existsSync(mp3Path), `missing audio file ${MUSIC_SRC}`);
-    assert.ok(fs.statSync(mp3Path).size > 100000, "audio file unexpectedly small");
     assert.ok(fs.existsSync(attrPath), "missing audio/ATTRIBUTION.txt");
-    assert.ok(fs.readFileSync(attrPath, "utf8").includes("Kevin MacLeod"));
+    const attrText = fs.readFileSync(attrPath, "utf8");
+    assert.ok(attrText.includes("Kevin MacLeod"), "ATTRIBUTION.txt missing Kevin MacLeod");
+    assert.ok(attrText.includes("Kenney"), "ATTRIBUTION.txt missing Kenney");
   });
 });

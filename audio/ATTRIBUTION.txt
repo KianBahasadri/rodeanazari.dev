@@ -1,6 +1,33 @@
-"Chill Wave" Kevin MacLeod (incompetech.com)
-Licensed under Creative Commons: By Attribution 4.0 License
+Background Music (Creative Commons: By Attribution 4.0 License)
 https://creativecommons.org/licenses/by/4.0/
 
+"Chill Wave" Kevin MacLeod (incompetech.com)
 Source: https://incompetech.com/music/royalty-free/mp3-royaltyfree/Chill%20Wave.mp3
-Re-encoded to 96 kbps 44.1 kHz stereo MP3 for fast static hosting on GitHub Pages.
+
+"Newer Wave" Kevin MacLeod (incompetech.com)
+Source: https://incompetech.com/music/royalty-free/mp3-royaltyfree/Newer%20Wave.mp3
+
+"Equatorial Complex" Kevin MacLeod (incompetech.com)
+Source: https://incompetech.com/music/royalty-free/mp3-royaltyfree/Equatorial%20Complex.mp3
+
+"Beauty Flow" Kevin MacLeod (incompetech.com)
+Source: https://incompetech.com/music/royalty-free/mp3-royaltyfree/Beauty%20Flow.mp3
+
+All music tracks re-encoded to 96 kbps 44.1 kHz stereo MP3 for fast static hosting on GitHub Pages.
+
+---
+
+Sound Effects (Creative Commons Zero v1.0 Universal — CC0 1.0 Public Domain)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Kenney.nl — Interface Sounds, Sci-Fi Sounds, and Digital Audio
+https://kenney.nl/assets/interface-sounds
+https://kenney.nl/assets/sci-fi-sounds
+https://kenney.nl/assets/digital-audio
+
+Sourced via CC0 GitHub mirrors:
+- https://github.com/Calinou/kenney-interface-sounds (open_003, maximize_006, glass_001, switch_002, switch_006, tick_002)
+- https://github.com/Boyquotes/kenney-sci-fi-sounds-for-godot (force_field_000 — looped/trimmed to 2.1s with fade-in/out for scanline sweep)
+- https://github.com/Boyquotes/kenney-digital-audio-for-godot (power_up_8, power_up_12)
+
+All sound effects re-encoded to 96 kbps 44.1 kHz stereo MP3 for universal browser playback.
