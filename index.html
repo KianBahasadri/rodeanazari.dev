@@ -188,6 +188,56 @@
   }
   .site:hover { text-decoration: underline; }
 
+  /* Hardware power-on load choreography */
+  @keyframes revealUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes revealPop {
+    from { opacity: 0; transform: translateY(10px) scale(0.94); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes cardPowerOn {
+    0% {
+      opacity: 0;
+      transform: translateY(20px) scale(0.98);
+      border-color: rgba(61, 220, 151, 0.55);
+      box-shadow: 0 0 22px rgba(61, 220, 151, 0.14);
+    }
+    65% {
+      opacity: 1;
+      border-color: rgba(61, 220, 151, 0.25);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      border-color: var(--line);
+      box-shadow: 0 0 0 rgba(61, 220, 151, 0);
+    }
+  }
+  header.site-header h1 {
+    animation: revealUp 0.52s cubic-bezier(0.16, 1, 0.3, 1) 40ms backwards;
+  }
+  .meta-line {
+    animation: revealUp 0.48s cubic-bezier(0.16, 1, 0.3, 1) 110ms backwards;
+  }
+  .focus-line {
+    animation: revealUp 0.48s cubic-bezier(0.16, 1, 0.3, 1) 170ms backwards;
+  }
+  .resume-btn {
+    animation: revealPop 0.48s cubic-bezier(0.16, 1, 0.3, 1) 120ms backwards;
+  }
+  .social-row .icon-btn:nth-child(1) { animation: revealPop 0.42s cubic-bezier(0.16, 1, 0.3, 1) 170ms backwards; }
+  .social-row .icon-btn:nth-child(2) { animation: revealPop 0.42s cubic-bezier(0.16, 1, 0.3, 1) 210ms backwards; }
+  .social-row .icon-btn:nth-child(3) { animation: revealPop 0.42s cubic-bezier(0.16, 1, 0.3, 1) 250ms backwards; }
+  .social-row .icon-btn:nth-child(4) { animation: revealPop 0.42s cubic-bezier(0.16, 1, 0.3, 1) 290ms backwards; }
+  .grid .card {
+    animation: cardPowerOn 0.56s cubic-bezier(0.16, 1, 0.3, 1) var(--card-delay, 180ms) backwards;
+  }
+  #mgLeft {
+    animation: revealUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) 300ms backwards;
+  }
+
   @media (min-width: 1260px) and (max-width: 1439px) {
     :root { --wrap-w: 948px; }
   }
@@ -290,8 +340,14 @@
   </div>
 
   <script src="projects.js?v=5"></script>
-  <script>renderProjects(document.getElementById("projects"));</script>
+  <script>
+    const projectsEl = document.getElementById("projects");
+    renderProjects(projectsEl);
+    projectsEl.querySelectorAll(".card").forEach((card, idx) => {
+      card.style.setProperty("--card-delay", `${180 + Math.min(idx, 11) * 48}ms`);
+    });
+  </script>
   <script src="margin-game.js?v=5"></script>
-  <script src="bg-circuit.js?v=2"></script>
+  <script src="bg-circuit.js?v=3"></script>
 </body>
 </html>

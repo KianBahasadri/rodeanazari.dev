@@ -391,6 +391,22 @@
     });
 
     resize();
+
+    // Subtle boot PCB trace pulse radiating across the dot grid on page load.
+    setTimeout(() => {
+      const now = performance.now();
+      const seeds = [
+        [Math.round(viewW * 0.14), Math.round(viewH * 0.14), [1, 1]],
+        [Math.round(viewW * 0.22), Math.round(viewH * 0.22), [1, 0]],
+        [Math.round(viewW * 0.84), Math.round(viewH * 0.16), [-1, 1]],
+        [Math.round(viewW * 0.78), Math.round(viewH * 0.24), [-1, 0]],
+      ];
+      for (const [x, y, dir] of seeds) {
+        const cell = snapToGrid(x + (window.scrollX || 0), y + (window.scrollY || 0));
+        spawnBranch(cell.gx, cell.gy, now, 3 + (Math.random() < 0.5 ? 1 : 0), dir);
+      }
+      wake();
+    }, 90);
   }
 
   if (document.readyState === "loading") {
