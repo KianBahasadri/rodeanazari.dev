@@ -83,12 +83,10 @@
 
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      viewW = window.innerWidth;
-      viewH = window.innerHeight;
+      viewW = document.documentElement.clientWidth || window.innerWidth;
+      viewH = document.documentElement.clientHeight || window.innerHeight;
       canvas.width = Math.max(1, Math.floor(viewW * dpr));
       canvas.height = Math.max(1, Math.floor(viewH * dpr));
-      canvas.style.width = `${viewW}px`;
-      canvas.style.height = `${viewH}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 

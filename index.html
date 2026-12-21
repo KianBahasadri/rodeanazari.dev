@@ -20,6 +20,10 @@
     --accent-soft: rgba(61, 220, 151, 0.12);
     --wrap-w: 1040px;
   }
+  html, body {
+    overflow-x: clip;
+    max-width: 100%;
+  }
   body {
     margin: 0;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -207,6 +211,7 @@
 
   /* Project Grid */
   .grid {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: 20px;
@@ -251,6 +256,10 @@
   .intro-active #mgLeft {
     opacity: 0;
   }
+  .intro-active .grid .card {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+  }
   .intro-active h1.hero-name {
     opacity: 0;
     will-change: transform, opacity;
@@ -264,22 +273,25 @@
     from { opacity: 0; transform: translateX(-14px); }
     to { opacity: 1; transform: translateX(0); }
   }
-  @keyframes cardPopIn {
+  @keyframes cardScanIn {
     0% {
       opacity: 0;
-      transform: translateY(20px) scale(0.9);
-      border-color: rgba(61, 220, 151, 0.65);
-      box-shadow: 0 0 24px rgba(61, 220, 151, 0.2);
+      clip-path: inset(0 0 100% 0);
+      border-color: rgba(61, 220, 151, 0.85);
+      box-shadow: 0 0 24px rgba(61, 220, 151, 0.24);
     }
-    62% {
+    12% {
       opacity: 1;
-      transform: translateY(-2px) scale(1.015);
-      border-color: rgba(61, 220, 151, 0.35);
-      box-shadow: 0 0 12px rgba(61, 220, 151, 0.08);
+    }
+    58% {
+      opacity: 1;
+      clip-path: inset(0 0 0% 0);
+      border-color: rgba(61, 220, 151, 0.42);
+      box-shadow: 0 0 14px rgba(61, 220, 151, 0.12);
     }
     100% {
       opacity: 1;
-      transform: translateY(0) scale(1);
+      clip-path: inset(0 0 0% 0);
       border-color: var(--line);
       box-shadow: 0 0 0 rgba(61, 220, 151, 0);
     }
@@ -292,9 +304,41 @@
   .intro-active #mgLeft.is-shown {
     animation: revealRail 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
-  .grid .card.card-enter {
-    z-index: 2;
-    animation: cardPopIn 0.44s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  .intro-active .grid .card.is-scanned {
+    animation: cardScanIn 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  /* Horizontal Tron scanline beam sweeping across the card grid */
+  .scan-beam {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 76px;
+    pointer-events: none;
+    z-index: 10;
+    opacity: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(61, 220, 151, 0) 0%,
+      rgba(61, 220, 151, 0.08) 55%,
+      rgba(61, 220, 151, 0.24) 88%,
+      rgba(61, 220, 151, 0.72) 98%,
+      #e4fff3 100%
+    );
+    transform: translateY(-76px);
+    will-change: transform, opacity;
+  }
+  .scan-beam::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, rgba(61, 220, 151, 0.15) 0%, #3ddc97 16%, #e4fff3 50%, #3ddc97 84%, rgba(61, 220, 151, 0.15) 100%);
+    box-shadow: 0 0 12px rgba(61, 220, 151, 0.9), 0 0 28px rgba(61, 220, 151, 0.48);
   }
 
   @media (min-width: 1260px) and (max-width: 1439px) {
@@ -404,7 +448,7 @@
     renderProjects(projectsEl);
   </script>
   <script src="margin-game.js?v=5"></script>
-  <script src="bg-circuit.js?v=4"></script>
+  <script src="bg-circuit.js?v=5"></script>
   <script>
     (function runIntro() {
       const root = document.documentElement;
@@ -421,15 +465,15 @@
         return;
       }
 
-      // Detach cards so the page stays stationary at scrollY = 0 while each card
-      // enters at the top-left (last project first) and pushes earlier ones down.
-      grid.innerHTML = "";
-
-      // Compute exact delta to start the wordmark dead-center in the viewport
+      // Compute exact delta to start the wordmark dead-center using clientWidth
+      // (excludes scrollbar width) and clamp scale so narrow viewports never overflow.
       const rect = h1.getBoundingClientRect();
-      const targetScale = window.innerWidth < 600 ? 1.15 : 1.42;
-      const dx = (window.innerWidth / 2) - (rect.left + rect.width / 2);
-      const dy = (window.innerHeight / 2) - (rect.top + rect.height / 2);
+      const clientW = document.documentElement.clientWidth || window.innerWidth;
+      const clientH = document.documentElement.clientHeight || window.innerHeight;
+      const baseScale = clientW < 600 ? 1.15 : 1.42;
+      const targetScale = Math.min(baseScale, Math.max(1, (clientW - 32) / Math.max(rect.width, 1)));
+      const dx = (clientW / 2) - (rect.left + rect.width / 2);
+      const dy = (clientH / 2) - (rect.top + rect.height / 2);
 
       h1.style.transition = "none";
       h1.style.transform = `translate(${dx}px, ${dy}px) scale(${(targetScale * 0.84).toFixed(3)})`;
@@ -439,7 +483,7 @@
       // Step 1: Pop name big into center of screen
       requestAnimationFrame(() => {
         h1.style.transition = "transform 0.42s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.32s ease";
-        h1.style.transform = `translate(${dx}px, ${dy}px) scale(${targetScale})`;
+        h1.style.transform = `translate(${dx}px, ${dy}px) scale(${targetScale.toFixed(3)})`;
         h1.style.opacity = "1";
       });
 
@@ -464,44 +508,39 @@
         if (mgLeft) mgLeft.classList.add("is-shown");
       }, 1580);
 
-      // Step 4: Bottom-up FLIP conveyor (cards[11] -> cards[0]).
-      // Page stays at the top; each newly prepended card pops in at top-left
-      // and smoothly slides existing cards across and down into their final order.
-      const cardStart = 1720;
-      const cardStep = 165;
-      cards.slice().reverse().forEach((card, stepIdx) => {
+      // Step 4: Horizontal Tron scanline sweep across the anchored card grid
+      const sweepStart = 1660;
+      const sweepDur = 920;
+      setTimeout(() => {
+        const gridH = Math.max(grid.offsetHeight, 300);
+        const beam = document.createElement("div");
+        beam.className = "scan-beam";
+        grid.appendChild(beam);
+        void beam.offsetWidth;
+
+        beam.style.opacity = "1";
+        beam.style.transition = `transform ${sweepDur}ms linear, opacity 220ms ease`;
+        beam.style.transform = `translateY(${gridH - 76}px)`;
+
+        // Reveal each card right as the laser line crosses its top edge
+        cards.forEach((card, idx) => {
+          const frac = Math.min(0.96, Math.max(0, card.offsetTop / gridH));
+          const colJitter = (idx % 3) * 32;
+          const delay = Math.round(frac * sweepDur) + colJitter;
+          setTimeout(() => {
+            card.classList.add("is-scanned");
+          }, delay);
+        });
+
+        // Fade out & remove scan beam after reaching bottom
         setTimeout(() => {
-          const existing = Array.from(grid.children);
-          const before = new Map(existing.map((el) => [el, el.getBoundingClientRect()]));
+          beam.style.opacity = "0";
+          setTimeout(() => beam.remove(), 260);
+        }, sweepDur - 80);
+      }, sweepStart);
 
-          grid.prepend(card);
-          card.classList.add("card-enter");
-
-          const moved = [];
-          for (const el of existing) {
-            const prev = before.get(el);
-            const next = el.getBoundingClientRect();
-            const sx = prev.left - next.left;
-            const sy = prev.top - next.top;
-            if (Math.abs(sx) > 0.5 || Math.abs(sy) > 0.5) {
-              el.style.transition = "none";
-              el.style.transform = `translate(${sx}px, ${sy}px)`;
-              moved.push(el);
-            }
-          }
-
-          if (moved.length) {
-            void grid.offsetWidth;
-            for (const el of moved) {
-              el.style.transition = "transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)";
-              el.style.transform = "translate(0px, 0px)";
-            }
-          }
-        }, cardStart + stepIdx * cardStep);
-      });
-
-      // Release intro classes and inline FLIP styles so hover effects stay crisp
-      const totalDone = cardStart + cards.length * cardStep + 560;
+      // Release intro classes cleanly so hover states stay unconstrained
+      const totalDone = sweepStart + sweepDur + 620;
       setTimeout(() => {
         root.classList.remove("intro-active");
         h1.style.opacity = "";
@@ -510,9 +549,7 @@
         if (actions) actions.classList.remove("is-shown");
         if (mgLeft) mgLeft.classList.remove("is-shown");
         for (const el of cards) {
-          el.classList.remove("card-enter");
-          el.style.transition = "";
-          el.style.transform = "";
+          el.classList.remove("is-scanned");
         }
       }, totalDone);
     })();
