@@ -14,10 +14,10 @@
   "use strict";
 
   const TRACKS = [
-    { title: "Chill Wave", artist: "Kevin MacLeod", src: "audio/chill-wave.mp3" },
-    { title: "Newer Wave", artist: "Kevin MacLeod", src: "audio/newer-wave.mp3" },
-    { title: "Equatorial Complex", artist: "Kevin MacLeod", src: "audio/equatorial-complex.mp3" },
-    { title: "Beauty Flow", artist: "Kevin MacLeod", src: "audio/beauty-flow.mp3" },
+    { title: "Cyber Intrusion", src: "audio/cyber-intrusion.webm" },
+    { title: "Data Phantom", src: "audio/data-phantom.webm" },
+    { title: "Ghost in Cache", src: "audio/ghost-in-cache.webm" },
+    { title: "Neon Intrusion", src: "audio/neon-intrusion.webm" },
   ];
 
   const MUSIC_SRC = TRACKS[0].src;
@@ -171,7 +171,7 @@
     if (player) {
       player.classList.toggle("is-playing", playing);
       player.classList.toggle("is-waiting", autoplayPending && !playing && !userPaused);
-      player.title = `${track.title} — ${track.artist} (CC BY 4.0)`;
+      player.title = track.artist ? `${track.title} — ${track.artist}` : track.title;
     }
     if (toggleBtn) {
       toggleBtn.setAttribute("aria-pressed", playing ? "true" : "false");

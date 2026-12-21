@@ -245,17 +245,19 @@ describe("audio-fx.js helpers and assets", () => {
     assert.equal(wrapTrackIndex(2, 1, 0), 0);
   });
 
-  it("ships 4 Kevin MacLeod tracks, 10 Tron SFX files, cursor scale, and attribution", () => {
-    assert.equal(TRACKS.length, 4);
+  it("ships 4 Opus WebM tracks, 10 Tron SFX files, cursor scale, and attribution", () => {
+    assert.deepEqual(
+      TRACKS.map((t) => t.title),
+      ["Cyber Intrusion", "Data Phantom", "Ghost in Cache", "Neon Intrusion"]
+    );
     assert.equal(MUSIC_SRC, TRACKS[0].src);
     for (const track of TRACKS) {
       assert.equal(typeof track.title, "string");
       assert.ok(track.title.length > 0);
-      assert.equal(typeof track.artist, "string");
-      assert.ok(track.artist.length > 0);
-      const mp3Path = path.join(ROOT, track.src);
-      assert.ok(fs.existsSync(mp3Path), `missing track ${track.src}`);
-      assert.ok(fs.statSync(mp3Path).size > 100000, `track unexpectedly small: ${track.src}`);
+      assert.ok(track.src.endsWith(".webm"), `expected .webm track: ${track.src}`);
+      const trackPath = path.join(ROOT, track.src);
+      assert.ok(fs.existsSync(trackPath), `missing track ${track.src}`);
+      assert.ok(fs.statSync(trackPath).size > 100000, `track unexpectedly small: ${track.src}`);
     }
 
     assert.ok(CURSOR_MIN_INTERVAL_MS > 0);
@@ -280,7 +282,7 @@ describe("audio-fx.js helpers and assets", () => {
     const attrPath = path.join(ROOT, "audio", "ATTRIBUTION.txt");
     assert.ok(fs.existsSync(attrPath), "missing audio/ATTRIBUTION.txt");
     const attrText = fs.readFileSync(attrPath, "utf8");
-    assert.ok(attrText.includes("Kevin MacLeod"), "ATTRIBUTION.txt missing Kevin MacLeod");
+    assert.ok(attrText.includes("Cyber Intrusion"), "ATTRIBUTION.txt missing Cyber Intrusion");
     assert.ok(attrText.includes("Tron"), "ATTRIBUTION.txt missing Tron SFX note");
   });
 });

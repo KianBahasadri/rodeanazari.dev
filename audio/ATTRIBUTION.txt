@@ -1,19 +1,10 @@
-Background Music (Creative Commons: By Attribution 4.0 License)
-https://creativecommons.org/licenses/by/4.0/
-
-"Chill Wave" Kevin MacLeod (incompetech.com)
-Source: https://incompetech.com/music/royalty-free/mp3-royaltyfree/Chill%20Wave.mp3
-
-"Newer Wave" Kevin MacLeod (incompetech.com)
-Source: https://incompetech.com/music/royalty-free/mp3-royaltyfree/Newer%20Wave.mp3
-
-"Equatorial Complex" Kevin MacLeod (incompetech.com)
-Source: https://incompetech.com/music/royalty-free/mp3-royaltyfree/Equatorial%20Complex.mp3
-
-"Beauty Flow" Kevin MacLeod (incompetech.com)
-Source: https://incompetech.com/music/royalty-free/mp3-royaltyfree/Beauty%20Flow.mp3
-
-All music tracks re-encoded to 96 kbps 44.1 kHz stereo MP3 for fast static hosting on GitHub Pages.
+Background Music (Custom Tracks)
+Encoded as 96 kbps VBR Opus inside WebM containers (48 kHz stereo, cover art
+stripped) for high audio quality, fast loading, and cross-browser support:
+- Cyber Intrusion (audio/cyber-intrusion.webm)
+- Data Phantom (audio/data-phantom.webm)
+- Ghost in Cache (audio/ghost-in-cache.webm)
+- Neon Intrusion (audio/neon-intrusion.webm)
 
 ---
 
