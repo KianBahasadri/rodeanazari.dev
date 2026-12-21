@@ -9,6 +9,7 @@ const vm = require("node:vm");
 const ROOT = path.resolve(__dirname, "..");
 const { evaluateCircuit, SWITCH_NAMES, verticalCols } = require(path.join(ROOT, "margin-game.js"));
 const { GRID, OFFSET, snapToGrid, gridToDoc, buildPcbPath } = require(path.join(ROOT, "bg-circuit.js"));
+const { STAGE_FREQS, MUSIC_SRC, DEFAULT_VOL, clampVolume } = require(path.join(ROOT, "audio-fx.js"));
 
 function stateFromBits(bits) {
   const s = {};
@@ -180,7 +181,9 @@ describe("portfolio data and index.html wiring", () => {
       'id="mgLeft"',
       'id="mgBottom"',
       'id="mgRight"',
+      'id="audioToggle"',
       'src="projects.js',
+      'src="audio-fx.js',
       'src="margin-game.js',
       'src="bg-circuit.js',
       'href="Rodean_Azari_Resume.pdf"',
@@ -191,5 +194,33 @@ describe("portfolio data and index.html wiring", () => {
     ]) {
       assert.ok(html.includes(token), `index.html missing ${token}`);
     }
+  });
+});
+
+describe("audio-fx.js helpers and assets", () => {
+  it("exports ascending stage frequencies and valid default volume", () => {
+    assert.equal(STAGE_FREQS.length, 6);
+    for (let i = 1; i < STAGE_FREQS.length; i++) {
+      assert.ok(STAGE_FREQS[i] > STAGE_FREQS[i - 1], "stage freqs must ascend");
+    }
+    assert.ok(DEFAULT_VOL > 0 && DEFAULT_VOL <= 1);
+  });
+
+  it("clamps volume strictly to [0, 1] and handles invalid values", () => {
+    assert.equal(clampVolume(-0.5), 0);
+    assert.equal(clampVolume(0), 0);
+    assert.equal(clampVolume(0.22), 0.22);
+    assert.equal(clampVolume(1.7), 1);
+    assert.equal(clampVolume(NaN), 0);
+    assert.equal(clampVolume(Infinity), 0);
+  });
+
+  it("ships the referenced CC-BY background music and attribution files", () => {
+    const mp3Path = path.join(ROOT, MUSIC_SRC);
+    const attrPath = path.join(ROOT, "audio", "ATTRIBUTION.txt");
+    assert.ok(fs.existsSync(mp3Path), `missing audio file ${MUSIC_SRC}`);
+    assert.ok(fs.statSync(mp3Path).size > 100000, "audio file unexpectedly small");
+    assert.ok(fs.existsSync(attrPath), "missing audio/ATTRIBUTION.txt");
+    assert.ok(fs.readFileSync(attrPath, "utf8").includes("Kevin MacLeod"));
   });
 });

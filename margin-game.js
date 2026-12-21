@@ -627,6 +627,7 @@
     function close() {
       bg.classList.remove("open");
       document.getElementById("mgModalVideo").innerHTML = "";
+      window.PortfolioAudio?.resumeAfterModal();
     }
     bg.querySelector("#mgModalClose").addEventListener("click", close);
     bg.addEventListener("click", (e) => {
@@ -638,6 +639,7 @@
 
     return {
       open() {
+        window.PortfolioAudio?.pauseForModal();
         document.getElementById("mgModalVideo").innerHTML =
           `<iframe src="${SECRET_EMBED_URL}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Secret video"></iframe>`;
         bg.classList.add("open");
@@ -703,13 +705,16 @@
       if (!sw) return;
       const name = sw.dataset.sw;
       state[name] = state[name] ? 0 : 1;
+      window.PortfolioAudio?.playSwitch(state[name] === 1);
 
       const v = evaluateCircuit(state);
       // Advance whenever the current frontier stage's output node fires HIGH
       if (unlockedStage < 6 && v.nodes[unlockedStage - 1] === 1) {
         unlockedStage++;
+        window.PortfolioAudio?.playStageUnlock(unlockedStage);
       } else if (unlockedStage === 6 && v.N6 === 1 && !hasCelebrated) {
         hasCelebrated = true;
+        window.PortfolioAudio?.playWin();
         render();
         setTimeout(() => modal.open(), 280);
         return;

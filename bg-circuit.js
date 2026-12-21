@@ -356,6 +356,7 @@
           const dir = DIRS[(startIdx + b * 3) % DIRS.length];
           spawnBranch(cell.gx, cell.gy, now, 3, dir);
         }
+        window.PortfolioAudio?.playSpark();
         wake();
       },
       { passive: true }
