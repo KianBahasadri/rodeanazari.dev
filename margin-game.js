@@ -1,0 +1,742 @@
+// Seamless floating U-shaped margin logic-gate puzzle inspired by Circuit Scramble.
+// - Gates point in the direction of signal flow: DOWN (left rail), RIGHT (bottom bridge),
+//   UP (right rail).
+// - Zero text/numbers/labels inside gates or switches (pure IEEE symbols + tactile pads).
+// - Zero dead-end nodes: every stage's output junction feeds directly into the next stage.
+// - Zero boxes, zero backgrounds, zero section copy — fills the empty desktop margins.
+//
+// Exports pure circuit evaluator + geometry helper when loaded in Node.
+
+(function () {
+  "use strict";
+
+  const SECRET_VIDEO_ID = "dQw4w9WgXcQ";
+  const SECRET_WATCH_URL = `https://www.youtube.com/watch?v=${SECRET_VIDEO_ID}`;
+  const SECRET_EMBED_URL = `https://www.youtube-nocookie.com/embed/${SECRET_VIDEO_ID}?autoplay=1&rel=0`;
+
+  const SWITCH_NAMES = [
+    "a0", "a1",
+    "b0", "b1",
+    "c0", "c1",
+    "d0", "d1",
+    "e0", "e1",
+    "f0", "f1",
+  ];
+
+  // Pure-chain 6-stage coupled circuit (12 switches, all start at 0):
+  //   - S1 starts with a downward AND gate (a0 & a1 -> N1)
+  //   - 0 auto-passes on every newly unlocked stage
+  //   - Every stage's output node N_k feeds directly into Stage k+1
+  //   - S6 requires backtracking all the way to S1 (a0=0, b0=1) if player rode a0=1
+  function evaluateCircuit(s) {
+    const a0 = s.a0 ? 1 : 0;
+    const a1 = s.a1 ? 1 : 0;
+    const b0 = s.b0 ? 1 : 0;
+    const b1 = s.b1 ? 1 : 0;
+    const c0 = s.c0 ? 1 : 0;
+    const c1 = s.c1 ? 1 : 0;
+    const d0 = s.d0 ? 1 : 0;
+    const d1 = s.d1 ? 1 : 0;
+    const e0 = s.e0 ? 1 : 0;
+    const e1 = s.e1 ? 1 : 0;
+    const f0 = s.f0 ? 1 : 0;
+    const f1 = s.f1 ? 1 : 0;
+
+    // Stage 1 (Top-Left, ↓): AND(a0, a1) -> N1; bus out (N1, a0)
+    const N1 = a0 & a1;
+
+    // Stage 2 (Mid-Left, ↓): bus in (N1, a0) + (b0, b1) -> N2; bus out (N2, a0)
+    const g2a = N1 ^ b0;
+    const g2b = b0 | b1;
+    const N2 = g2a & g2b;
+
+    // Stage 3 (Lower-Left, ↓): bus in (N2, a0) + (c0, c1) -> N3; bus out (N3, c0)
+    const g3a = (a0 & c1) ^ 1;
+    const g3b = c0 ^ c1;
+    const N3 = g3a & N2 & g3b;
+
+    // Stage 4 (Bottom Bridge, →): bus in (N3, c0) + (d0, d1) -> N4; bus out (N4, d0)
+    const g4a = c0 ^ d0;
+    const g4b = d0 | d1;
+    const N4 = g4a & N3 & g4b;
+
+    // Stage 5 (Lower-Right, ↑): bus in (N4, d0) + (e0, e1) -> N5; bus out (N5, d0)
+    const g5a = (d0 & e0) ^ 1;
+    const g5b = e0 ^ e1;
+    const N5 = g5a & N4 & g5b;
+
+    // Stage 6 (Upper-Right Finale, ↑): bus in (N5, d0) + (f0, f1) -> N6
+    const g6a = d0 & f1;
+    const g6b = f0 ^ f1;
+    const N6 = g6a & N5 & g6b;
+
+    return {
+      a0, a1, b0, b1, c0, c1, d0, d1, e0, e1, f0, f1,
+      g2a, g2b,
+      g3a, g3b,
+      g4a, g4b,
+      g5a, g5b,
+      g6a, g6b,
+      N1, N2, N3, N4, N5, N6,
+      nodes: [N1, N2, N3, N4, N5, N6],
+    };
+  }
+
+  // Responsive column centers inside a vertical rail of width W (zero overlap down to W = 136px).
+  function verticalCols(W) {
+    const busSideX = Math.max(10, Math.round(W * 0.08));
+    const leftEdge = busSideX + 18;
+    const rightEdge = W - 24;
+    const inner = Math.max(84, rightEdge - leftEdge);
+    const gxL = Math.round(leftEdge + inner * 0.14);
+    const gxM = Math.round(leftEdge + inner * 0.50);
+    const gxR = Math.round(leftEdge + inner * 0.86);
+    return { W, busSideX, gxL, gxM, gxR };
+  }
+
+  function clampSw(x, W) {
+    return Math.max(14, Math.min(W - 14, Math.round(x)));
+  }
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { evaluateCircuit, SWITCH_NAMES, verticalCols };
+  }
+  if (typeof document === "undefined") {
+    return;
+  }
+
+  const BRIDGE_H = 148;
+
+  function injectStyles() {
+    if (document.getElementById("mg-styles")) return;
+    const style = document.createElement("style");
+    style.id = "mg-styles";
+    style.textContent = `
+      .mg-rail, .mg-bottom { display: none; }
+
+      @media (min-width: 1260px) {
+        .mg-rail {
+          display: block;
+          position: absolute;
+          top: 20px;
+          bottom: 20px;
+          width: calc((100% - var(--wrap-w, 1040px)) / 2 - 20px);
+          z-index: 3;
+          pointer-events: none;
+          background: transparent;
+          border: 0;
+        }
+        .mg-left { left: 10px; }
+        .mg-right { right: 10px; }
+        .mg-rail.has-bridge { bottom: ${BRIDGE_H}px; }
+
+        .mg-bottom {
+          display: none;
+          position: relative;
+          z-index: 3;
+          width: 100%;
+          height: ${BRIDGE_H}px;
+          background: transparent;
+          border: 0;
+          pointer-events: none;
+        }
+        .mg-bottom.visible {
+          display: block;
+        }
+      }
+
+      .mg-svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        background: transparent;
+      }
+
+      .mg-wire {
+        fill: none;
+        stroke: #2a3b4f;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        transition: stroke .18s ease, filter .18s ease;
+      }
+      .mg-wire.hi {
+        stroke: #3ddc97;
+        filter: drop-shadow(0 0 3.5px rgba(61, 220, 151, 0.6));
+      }
+
+      .mg-gate-body {
+        fill: #0b0f14;
+        stroke: #364b63;
+        stroke-width: 1.7;
+        transition: stroke .18s ease, fill .18s ease, filter .18s ease;
+      }
+      .mg-gate.hi .mg-gate-body {
+        stroke: #3ddc97;
+        fill: rgba(61, 220, 151, 0.13);
+        filter: drop-shadow(0 0 4.5px rgba(61, 220, 151, 0.28));
+      }
+
+      .mg-sw { cursor: pointer; pointer-events: auto; }
+      .mg-sw rect.outer {
+        fill: #0e141c;
+        stroke: #364b63;
+        stroke-width: 1.6;
+        transition: stroke .15s ease, fill .15s ease;
+      }
+      .mg-sw:hover rect.outer { stroke: #3ddc97; }
+      .mg-sw.hi rect.outer {
+        stroke: #3ddc97;
+        fill: rgba(61, 220, 151, 0.14);
+      }
+      .mg-sw rect.core {
+        fill: #1b2634;
+        transition: fill .15s ease, filter .15s ease;
+      }
+      .mg-sw.hi rect.core {
+        fill: #3ddc97;
+        filter: drop-shadow(0 0 5px rgba(61, 220, 151, 0.8));
+      }
+
+      .mg-secret-node { cursor: pointer; pointer-events: auto; }
+      .mg-secret-node circle.ring {
+        fill: #0b0f14;
+        stroke: #364b63;
+        stroke-width: 1.8;
+        transition: all .2s ease;
+      }
+      .mg-secret-node.unlocked circle.ring {
+        fill: #3ddc97;
+        stroke: #3ddc97;
+        filter: drop-shadow(0 0 12px rgba(61, 220, 151, 0.85));
+      }
+      .mg-secret-node polygon {
+        fill: #8597ab;
+        transition: fill .2s ease;
+      }
+      .mg-secret-node.unlocked polygon { fill: #07130e; }
+
+      /* Secret Video Modal */
+      .mg-modal-bg {
+        position: fixed;
+        inset: 0;
+        z-index: 999;
+        background: rgba(5, 8, 12, 0.86);
+        backdrop-filter: blur(5px);
+        display: none;
+        place-items: center;
+        padding: 20px;
+      }
+      .mg-modal-bg.open { display: grid; }
+      .mg-modal {
+        width: min(760px, 94vw);
+        background: #0d1219;
+        border: 1px solid #3ddc97;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7), 0 0 36px rgba(61, 220, 151, 0.14);
+      }
+      .mg-modal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 16px;
+        background: #0b0f14;
+        border-bottom: 1px solid #233040;
+        font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+        font-size: .82rem;
+        color: #3ddc97;
+      }
+      .mg-modal-close {
+        background: #121821;
+        border: 1px solid #233040;
+        color: #d7e0ea;
+        width: 30px;
+        height: 30px;
+        border-radius: 6px;
+        font-size: 1.1rem;
+        cursor: pointer;
+      }
+      .mg-modal-close:hover { border-color: #3ddc97; color: #3ddc97; }
+      .mg-modal-video {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        background: #000;
+      }
+      .mg-modal-video iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+      .mg-modal-foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 16px;
+        background: #0b0f14;
+        border-top: 1px solid #233040;
+        font-size: .82rem;
+        color: #8597ab;
+      }
+      .mg-modal-foot a {
+        color: #08120e;
+        background: #3ddc97;
+        text-decoration: none;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-weight: 700;
+        font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+        font-size: .76rem;
+      }
+      .mg-modal-foot a:hover { filter: brightness(1.08); }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function wire(d, val) {
+    return `<path class="mg-wire ${val ? "hi" : ""}" d="${d}"/>`;
+  }
+
+  function junction(x, y, val, r) {
+    return `<circle cx="${x}" cy="${y}" r="${r || 2.8}" fill="${val ? "#3ddc97" : "#34475e"}"/>`;
+  }
+
+  // Inline pass-through node connecting one stage's output directly into the next stage.
+  function passNode(cx, cy, val) {
+    const stroke = val ? "#3ddc97" : "#364b63";
+    const fill = val ? "#3ddc97" : "#0b0f14";
+    const glow = val ? "drop-shadow(0 0 6px rgba(61,220,151,0.75))" : "none";
+    return `<circle cx="${cx}" cy="${cy}" r="5" fill="${fill}" stroke="${stroke}" stroke-width="1.8" style="filter:${glow}"/>`;
+  }
+
+  // Canonical right-pointing IEEE symbols centered at (0,0), rotated in the direction of flow.
+  // ZERO text inside, ZERO spoiler tooltips.
+  // Local inputs: x = -14 (back), y = -6 / +6 (or -7, 0, +7 for 3-input AND)
+  // Local output: x = +14 (AND/OR/XOR) or +19.5 (NAND incl. bubble)
+  function gateSymbol(type, cx, cy, dir, val) {
+    const rot = dir === "down" ? 90 : dir === "up" ? -90 : 0;
+    const cls = val ? "mg-gate hi" : "mg-gate";
+    const isOr = type === "OR" || type === "XOR";
+    const isXor = type === "XOR";
+    const isNand = type === "NAND";
+
+    const body = isOr
+      ? `<path class="mg-gate-body" d="M -14 -12 Q -8 0 -14 12 Q 2 12 14 0 Q 2 -12 -14 -12 Z"/>`
+      : `<path class="mg-gate-body" d="M -14 -12 L 2 -12 A 12 12 0 0 1 2 12 L -14 12 Z"/>`;
+    const xorArc = isXor
+      ? `<path class="mg-wire ${val ? "hi" : ""}" style="stroke-width:1.6" d="M -18.5 -10.5 Q -12.5 0 -18.5 10.5"/>`
+      : "";
+    const bubble = isNand
+      ? `<circle cx="16.8" cy="0" r="2.8" fill="#0b0f14" stroke="${val ? "#3ddc97" : "#364b63"}" stroke-width="1.7"/>`
+      : "";
+
+    return `<g class="${cls}" transform="translate(${cx},${cy}) rotate(${rot})">${xorArc}${body}${bubble}</g>`;
+  }
+
+  // Tactile hardware toggle pad — NO 0/1 text inside.
+  function swPad(name, cx, cy, val) {
+    return (
+      `<g class="mg-sw ${val ? "hi" : ""}" data-sw="${name}" transform="translate(${cx - 11},${cy - 11})">` +
+        `<rect class="outer" width="22" height="22" rx="5"/>` +
+        `<rect class="core" x="6" y="6" width="10" height="10" rx="2.5"/>` +
+      `</g>`
+    );
+  }
+
+  function buildLeftSvg(v, unlocked, W, H) {
+    const { busSideX, gxL, gxM, gxR } = verticalCols(W);
+    const out = [];
+
+    // Vertical stage centers (all gates point ↓)
+    const s1GateY = 104;
+    const s1SwY = 48;
+    const s1NodeY = 148;
+
+    const s2SwY = Math.max(206, Math.round(H * 0.34));
+    const s2GateTopY = s2SwY + 56;
+    const s2AndY = s2GateTopY + 56;
+    const s2NodeY = s2AndY + 38;
+
+    const s3SwY = Math.max(s2NodeY + 62, Math.round(H * 0.69));
+    const s3GateTopY = s3SwY + 56;
+    const s3AndY = s3GateTopY + 56;
+    const s3NodeY = s3AndY + 38;
+
+    // --- Stage 1 (Top-Left, ↓): AND(a0, a1) -> N1 ---
+    out.push(wire(`M ${gxM - 16} ${s1SwY} V ${s1GateY - 26} H ${gxM - 6} V ${s1GateY - 14}`, v.a0));
+    out.push(wire(`M ${gxM + 16} ${s1SwY} V ${s1GateY - 26} H ${gxM + 6} V ${s1GateY - 14}`, v.a1));
+    out.push(wire(`M ${gxM} ${s1GateY + 14} V ${s1NodeY}`, v.N1));
+
+    // When unlocked, Stage 1's inline node N1 and switch a0 feed straight downward into Stage 2
+    if (unlocked >= 2) {
+      // Carry a0 along left bus lane down past Stage 1 & Stage 2
+      out.push(wire(`M ${gxM - 16} ${s1SwY + 14} H ${busSideX} V ${s2GateTopY - 26}`, v.a0));
+      out.push(junction(gxM - 16, s1SwY + 14, v.a0));
+
+      // N1 drops straight down into Stage 2's left XOR gate (gxL)
+      out.push(wire(`M ${gxM} ${s1NodeY} V ${s2GateTopY - 32} H ${gxL - 6} V ${s2GateTopY - 15.5}`, v.N1));
+
+      // Switches b0, b1 for Stage 2 (distinct horizontal lanes, clamped inside W)
+      const b1X = clampSw(gxR + 12, W);
+      const b0X = Math.min(b1X - 26, Math.round(gxM + 6));
+
+      // b0 -> XOR (gxL) & OR (gxR) along upper lane (s2GateTopY - 26)
+      out.push(wire(`M ${b0X} ${s2SwY} V ${s2GateTopY - 26} H ${gxL + 6} V ${s2GateTopY - 15.5}`, v.b0));
+      out.push(wire(`M ${b0X} ${s2GateTopY - 26} H ${gxR - 6} V ${s2GateTopY - 11.5}`, v.b0));
+      out.push(junction(b0X, s2GateTopY - 26, v.b0));
+
+      // b1 -> OR (gxR) along lower lane (s2GateTopY - 19) so wires never butt end-to-end
+      out.push(wire(`M ${b1X} ${s2SwY} V ${s2GateTopY - 19} H ${gxR + 6} V ${s2GateTopY - 11.5}`, v.b1));
+
+      // g2a (XOR) & g2b (OR) -> AND (gxM) -> N2
+      out.push(wire(`M ${gxL} ${s2GateTopY + 14} V ${s2AndY - 22} H ${gxM - 6} V ${s2AndY - 14}`, v.g2a));
+      out.push(wire(`M ${gxR} ${s2GateTopY + 14} V ${s2AndY - 22} H ${gxM + 6} V ${s2AndY - 14}`, v.g2b));
+      out.push(wire(`M ${gxM} ${s2AndY + 14} V ${s2NodeY}`, v.N2));
+
+      // Stage 3 unlocked: N2 and a0 drop straight down into Stage 3
+      if (unlocked >= 3) {
+        // Carry a0 further down outer-left bus lane to Stage 3 NAND (gxL)
+        out.push(wire(`M ${busSideX} ${s2GateTopY - 26} V ${s3GateTopY - 26} H ${gxL - 6} V ${s3GateTopY - 14}`, v.a0));
+
+        // Carry N2 straight down into Stage 3 center AND (gxM middle pin)
+        out.push(wire(`M ${gxM} ${s2NodeY} V ${s3AndY - 14}`, v.N2));
+
+        // Stage 3 switches: c1 inner-left, c0 outer-right (zero wire crossing through pads!)
+        const c0X = clampSw(gxR + 12, W);
+        const c1X = Math.min(c0X - 26, gxR - 14);
+
+        // c1 -> NAND (gxL right pin) & XOR (gxR left pin)
+        out.push(wire(`M ${c1X} ${s3SwY} V ${s3GateTopY - 32} H ${gxL + 6} V ${s3GateTopY - 14}`, v.c1));
+        out.push(wire(`M ${c1X} ${s3GateTopY - 32} V ${s3GateTopY - 22} H ${gxR - 6} V ${s3GateTopY - 15.5}`, v.c1));
+        out.push(junction(c1X, s3GateTopY - 32, v.c1));
+
+        // c0 -> XOR (gxR right pin)
+        out.push(wire(`M ${c0X} ${s3SwY} V ${s3GateTopY - 22} H ${gxR + 6} V ${s3GateTopY - 15.5}`, v.c0));
+
+        // g3a (NAND) & g3b (XOR) -> 3-input AND (gxM) -> N3
+        out.push(wire(`M ${gxL} ${s3GateTopY + 19.5} V ${s3AndY - 22} H ${gxM - 7} V ${s3AndY - 14}`, v.g3a));
+        out.push(wire(`M ${gxR} ${s3GateTopY + 14} V ${s3AndY - 22} H ${gxM + 7} V ${s3AndY - 14}`, v.g3b));
+        out.push(wire(`M ${gxM} ${s3AndY + 14} V ${s3NodeY}`, v.N3));
+
+        // When Stage 4 unlocks, N3 and c0 drop straight out bottom of Left Rail to Bottom Bridge
+        if (unlocked >= 4) {
+          out.push(wire(`M ${gxM} ${s3NodeY} V ${H}`, v.N3));
+          // c0 taps cleanly out right edge of c0 pad (never crosses c1!) straight down to bridge
+          out.push(wire(`M ${c0X + 11} ${s3SwY} H ${W - 4} V ${H}`, v.c0));
+        }
+
+        // Foreground Stage 3 nodes
+        out.push(swPad("c1", c1X, s3SwY, v.c1));
+        out.push(swPad("c0", c0X, s3SwY, v.c0));
+        out.push(gateSymbol("NAND", gxL, s3GateTopY, "down", v.g3a));
+        out.push(gateSymbol("XOR", gxR, s3GateTopY, "down", v.g3b));
+        out.push(gateSymbol("AND", gxM, s3AndY, "down", v.N3));
+        out.push(passNode(gxM, s3NodeY, v.N3));
+      }
+
+      // Foreground Stage 2 nodes
+      out.push(swPad("b0", b0X, s2SwY, v.b0));
+      out.push(swPad("b1", b1X, s2SwY, v.b1));
+      out.push(gateSymbol("XOR", gxL, s2GateTopY, "down", v.g2a));
+      out.push(gateSymbol("OR", gxR, s2GateTopY, "down", v.g2b));
+      out.push(gateSymbol("AND", gxM, s2AndY, "down", v.N2));
+      out.push(passNode(gxM, s2NodeY, v.N2));
+    }
+
+    // Foreground Stage 1 nodes (top-left AND gate pointing ↓)
+    out.push(swPad("a0", gxM - 16, s1SwY, v.a0));
+    out.push(swPad("a1", gxM + 16, s1SwY, v.a1));
+    out.push(gateSymbol("AND", gxM, s1GateY, "down", v.N1));
+    out.push(passNode(gxM, s1NodeY, v.N1));
+
+    return `<svg class="mg-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMinYMin meet">${out.join("")}</svg>`;
+  }
+
+  function buildBridgeSvg(v, unlocked, BW, leftN3X, leftC0X, rightN4X, rightD0X) {
+    const H = BRIDGE_H;
+    const cx = Math.round(BW / 2);
+    const out = [];
+
+    // Stage 4 (Bottom Bridge, pointing →): bus in (N3, c0) + (d0, d1) -> N4; bus out (N4, d0)
+    const dX = cx - 124;
+    const d0Y = 48;
+    const d1Y = 98;
+    const gX = cx - 32;
+    const g4aY = 34; // XOR(c0, d0)
+    const g4bY = 104; // OR(d0, d1)
+    const andX = cx + 62;
+    const andY = 69;
+    const n4X = cx + 114;
+
+    // Incoming N3 from Left Rail -> center input of 3-input AND (andX - 14, andY)
+    out.push(wire(`M ${leftN3X} 0 V ${andY} H ${andX - 14}`, v.N3));
+
+    // Incoming c0 from Left Rail -> top input of g4a XOR (gX - 15.5, g4aY - 6)
+    out.push(wire(`M ${leftC0X} 0 V ${g4aY - 6} H ${gX - 15.5}`, v.c0));
+
+    // d0 -> g4a bottom input (XOR -15.5) & g4b top input (OR -11.5)
+    out.push(wire(`M ${dX + 11} ${d0Y} H ${gX - 28} V ${g4aY + 6} H ${gX - 15.5}`, v.d0));
+    out.push(wire(`M ${gX - 28} ${d0Y} V ${g4bY - 6} H ${gX - 11.5}`, v.d0));
+    out.push(junction(gX - 28, d0Y, v.d0));
+
+    // d1 -> g4b bottom input (OR -11.5)
+    out.push(wire(`M ${dX + 11} ${d1Y} H ${gX - 20} V ${g4bY + 6} H ${gX - 11.5}`, v.d1));
+
+    // g4a (XOR) & g4b (OR) -> 3-input AND -> N4
+    out.push(wire(`M ${gX + 14} ${g4aY} H ${andX - 24} V ${andY - 7} H ${andX - 14}`, v.g4a));
+    out.push(wire(`M ${gX + 14} ${g4bY} H ${andX - 24} V ${andY + 7} H ${andX - 14}`, v.g4b));
+    out.push(wire(`M ${andX + 14} ${andY} H ${n4X}`, v.N4));
+
+    // When Stage 5 unlocks, N4 and d0 run straight right and turn UP into Right Rail
+    if (unlocked >= 5) {
+      out.push(wire(`M ${n4X} ${andY} H ${rightN4X} V 0`, v.N4));
+      out.push(wire(`M ${gX - 28} ${g4bY - 6} V 132 H ${rightD0X} V 0`, v.d0));
+      out.push(junction(gX - 28, g4bY - 6, v.d0));
+    }
+
+    // Foreground Stage 4 nodes (all gates point →)
+    out.push(swPad("d0", dX, d0Y, v.d0));
+    out.push(swPad("d1", dX, d1Y, v.d1));
+    out.push(gateSymbol("XOR", gX, g4aY, "right", v.g4a));
+    out.push(gateSymbol("OR", gX, g4bY, "right", v.g4b));
+    out.push(gateSymbol("AND", andX, andY, "right", v.N4));
+    out.push(passNode(n4X, andY, v.N4));
+
+    return `<svg class="mg-svg" viewBox="0 0 ${BW} ${H}" preserveAspectRatio="xMinYMin meet">${out.join("")}</svg>`;
+  }
+
+  function buildRightSvg(v, unlocked, W, H) {
+    const { busSideX, gxL, gxM, gxR } = verticalCols(W);
+    const out = [];
+
+    // Right rail flows UPWARD (all gates point ↑)
+    const s5SwY = Math.max(440, Math.round(H * 0.87));
+    const s5GateBotY = s5SwY - 56;
+    const s5AndY = s5GateBotY - 56;
+    const s5NodeY = s5AndY - 38;
+
+    const s6SwY = Math.max(210, Math.round(H * 0.36));
+    const s6GateBotY = s6SwY - 56;
+    const s6AndY = s6GateBotY - 56;
+    const s6NodeY = s6AndY - 36;
+    const secretY = Math.max(28, s6NodeY - 40);
+
+    // --- Stage 5 (Lower-Right, ↑): bus in (N4, d0) + (e0, e1) -> N5 ---
+    if (unlocked >= 5) {
+      const e1X = clampSw(gxR + 12, W);
+      const e0X = Math.min(e1X - 26, gxR - 14);
+
+      // Incoming d0 (busSideX) -> g5a NAND (gxL left pin)
+      out.push(wire(`M ${busSideX} ${H} V ${s5GateBotY + 26} H ${gxL - 6} V ${s5GateBotY + 14}`, v.d0));
+
+      // Incoming N4 (gxM) -> center pin of 3-input AND
+      out.push(wire(`M ${gxM} ${H} V ${s5AndY + 14}`, v.N4));
+
+      // e0 -> g5a (NAND right pin) & g5b (XOR left pin)
+      out.push(wire(`M ${e0X} ${s5SwY} V ${s5GateBotY + 34} H ${gxL + 6} V ${s5GateBotY + 14}`, v.e0));
+      out.push(wire(`M ${e0X} ${s5GateBotY + 34} V ${s5GateBotY + 22} H ${gxR - 6} V ${s5GateBotY + 15.5}`, v.e0));
+      out.push(junction(e0X, s5GateBotY + 34, v.e0));
+
+      // e1 -> g5b (XOR right pin)
+      out.push(wire(`M ${e1X} ${s5SwY} V ${s5GateBotY + 22} H ${gxR + 6} V ${s5GateBotY + 15.5}`, v.e1));
+
+      // g5a (NAND) & g5b (XOR) -> 3-input AND -> N5
+      out.push(wire(`M ${gxL} ${s5GateBotY - 19.5} V ${s5AndY + 22} H ${gxM - 7} V ${s5AndY + 14}`, v.g5a));
+      out.push(wire(`M ${gxR} ${s5GateBotY - 14} V ${s5AndY + 22} H ${gxM + 7} V ${s5AndY + 14}`, v.g5b));
+      out.push(wire(`M ${gxM} ${s5AndY - 14} V ${s5NodeY}`, v.N5));
+
+      // --- Stage 6 (Top-Right Finale, ↑): bus in (N5, d0) + (f0, f1) -> N6 -> ▶ ---
+      if (unlocked >= 6) {
+        const f1X = clampSw(gxR + 12, W);
+        const f0X = Math.min(f1X - 26, gxR - 14);
+
+        // Carry d0 upward along outer-left bus lane to g6a AND (gxL left pin)
+        out.push(wire(`M ${busSideX} ${s5GateBotY + 26} V ${s6GateBotY + 26} H ${gxL - 6} V ${s6GateBotY + 14}`, v.d0));
+        out.push(junction(busSideX, s5GateBotY + 26, v.d0));
+
+        // Carry N5 straight up into Stage 6 center 3-input AND
+        out.push(wire(`M ${gxM} ${s5NodeY} V ${s6AndY + 14}`, v.N5));
+
+        // f1 -> g6a (AND right pin) & g6b (XOR right pin)
+        out.push(wire(`M ${f1X} ${s6SwY} V ${s6GateBotY + 34} H ${gxL + 6} V ${s6GateBotY + 14}`, v.f1));
+        out.push(wire(`M ${f1X} ${s6GateBotY + 34} V ${s6GateBotY + 22} H ${gxR + 6} V ${s6GateBotY + 15.5}`, v.f1));
+        out.push(junction(f1X, s6GateBotY + 34, v.f1));
+
+        // f0 -> g6b (XOR left pin)
+        out.push(wire(`M ${f0X} ${s6SwY} V ${s6GateBotY + 22} H ${gxR - 6} V ${s6GateBotY + 15.5}`, v.f0));
+
+        // g6a (AND) & g6b (XOR) -> 3-input AND -> N6 -> ▶
+        out.push(wire(`M ${gxL} ${s6GateBotY - 14} V ${s6AndY + 22} H ${gxM - 7} V ${s6AndY + 14}`, v.g6a));
+        out.push(wire(`M ${gxR} ${s6GateBotY - 14} V ${s6AndY + 22} H ${gxM + 7} V ${s6AndY + 14}`, v.g6b));
+        out.push(wire(`M ${gxM} ${s6AndY - 14} V ${s6NodeY}`, v.N6));
+        out.push(wire(`M ${gxM} ${s6NodeY} V ${secretY + 16}`, v.N6));
+
+        // Foreground Stage 6 nodes
+        out.push(swPad("f0", f0X, s6SwY, v.f0));
+        out.push(swPad("f1", f1X, s6SwY, v.f1));
+        out.push(gateSymbol("AND", gxL, s6GateBotY, "up", v.g6a));
+        out.push(gateSymbol("XOR", gxR, s6GateBotY, "up", v.g6b));
+        out.push(gateSymbol("AND", gxM, s6AndY, "up", v.N6));
+        out.push(passNode(gxM, s6NodeY, v.N6));
+
+        // Floating circular secret play output node
+        out.push(
+          `<g class="mg-secret-node ${v.N6 ? "unlocked" : ""}" data-secret="1" transform="translate(${gxM},${secretY})">` +
+            `<circle class="ring" r="16"/>` +
+            `<polygon points="-4,-6 7,0 -4,6"/>` +
+          `</g>`
+        );
+      }
+
+      // Foreground Stage 5 nodes
+      out.push(swPad("e0", e0X, s5SwY, v.e0));
+      out.push(swPad("e1", e1X, s5SwY, v.e1));
+      out.push(gateSymbol("NAND", gxL, s5GateBotY, "up", v.g5a));
+      out.push(gateSymbol("XOR", gxR, s5GateBotY, "up", v.g5b));
+      out.push(gateSymbol("AND", gxM, s5AndY, "up", v.N5));
+      out.push(passNode(gxM, s5NodeY, v.N5));
+    }
+
+    return `<svg class="mg-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMinYMin meet">${out.join("")}</svg>`;
+  }
+
+  function createModal() {
+    const bg = document.createElement("div");
+    bg.className = "mg-modal-bg";
+    bg.id = "mgModalBg";
+    bg.innerHTML =
+      `<div class="mg-modal" role="dialog" aria-modal="true" aria-label="Secret unlocked video">` +
+        `<div class="mg-modal-head">` +
+          `<span>&gt; circuit_solved // secret unlocked</span>` +
+          `<button type="button" class="mg-modal-close" id="mgModalClose" aria-label="Close">×</button>` +
+        `</div>` +
+        `<div class="mg-modal-video" id="mgModalVideo"></div>` +
+        `<div class="mg-modal-foot">` +
+          `<span>Signal reached the output.</span>` +
+          `<a href="${SECRET_WATCH_URL}" target="_blank" rel="noopener">Watch on YouTube ↗</a>` +
+        `</div>` +
+      `</div>`;
+    document.body.appendChild(bg);
+
+    function close() {
+      bg.classList.remove("open");
+      document.getElementById("mgModalVideo").innerHTML = "";
+    }
+    bg.querySelector("#mgModalClose").addEventListener("click", close);
+    bg.addEventListener("click", (e) => {
+      if (e.target === bg) close();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && bg.classList.contains("open")) close();
+    });
+
+    return {
+      open() {
+        document.getElementById("mgModalVideo").innerHTML =
+          `<iframe src="${SECRET_EMBED_URL}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Secret video"></iframe>`;
+        bg.classList.add("open");
+      },
+    };
+  }
+
+  function init() {
+    const left = document.getElementById("mgLeft");
+    const bottom = document.getElementById("mgBottom");
+    const right = document.getElementById("mgRight");
+    if (!left || !bottom || !right) return;
+
+    injectStyles();
+    const modal = createModal();
+
+    const state = {};
+    for (const k of SWITCH_NAMES) state[k] = 0;
+    let unlockedStage = 1;
+    let hasCelebrated = false;
+
+    function render() {
+      const hasBridge = unlockedStage >= 4;
+      left.classList.toggle("has-bridge", hasBridge);
+      right.classList.toggle("has-bridge", hasBridge);
+      bottom.classList.toggle("visible", hasBridge);
+
+      const leftRect = left.getBoundingClientRect();
+      const rightRect = right.getBoundingClientRect();
+      const W = Math.round(leftRect.width);
+      const H = Math.round(leftRect.height);
+      if (W < 80 || H < 200) return;
+
+      const RW = Math.round(rightRect.width) || W;
+      const RH = Math.round(rightRect.height) || H;
+
+      const v = evaluateCircuit(state);
+      left.innerHTML = buildLeftSvg(v, unlockedStage, W, H);
+      right.innerHTML = buildRightSvg(v, unlockedStage, RW, RH);
+
+      if (hasBridge) {
+        const bRect = bottom.getBoundingClientRect();
+        const BW = Math.round(bRect.width);
+        const lc = verticalCols(W);
+        const rc = verticalCols(RW);
+        const leftN3X = Math.round(leftRect.left - bRect.left + lc.gxM);
+        const leftC0X = Math.round(leftRect.left - bRect.left + W - 4);
+        const rightN4X = Math.round(rightRect.left - bRect.left + rc.gxM);
+        const rightD0X = Math.round(rightRect.left - bRect.left + rc.busSideX);
+        bottom.innerHTML = buildBridgeSvg(v, unlockedStage, BW, leftN3X, leftC0X, rightN4X, rightD0X);
+      } else {
+        bottom.innerHTML = "";
+      }
+    }
+
+    function handleClick(e) {
+      if (e.target.closest("[data-secret]")) {
+        if (evaluateCircuit(state).N6 === 1) modal.open();
+        return;
+      }
+
+      const sw = e.target.closest("[data-sw]");
+      if (!sw) return;
+      const name = sw.dataset.sw;
+      state[name] = state[name] ? 0 : 1;
+
+      const v = evaluateCircuit(state);
+      // Advance whenever the current frontier stage's output node fires HIGH
+      if (unlockedStage < 6 && v.nodes[unlockedStage - 1] === 1) {
+        unlockedStage++;
+      } else if (unlockedStage === 6 && v.N6 === 1 && !hasCelebrated) {
+        hasCelebrated = true;
+        render();
+        setTimeout(() => modal.open(), 280);
+        return;
+      }
+      render();
+    }
+
+    left.addEventListener("click", handleClick);
+    bottom.addEventListener("click", handleClick);
+    right.addEventListener("click", handleClick);
+
+    let rafId = null;
+    const scheduleRender = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(render);
+    };
+    window.addEventListener("resize", scheduleRender);
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(scheduleRender);
+      ro.observe(document.getElementById("pageShell") || document.body);
+    }
+    render();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();

@@ -1,0 +1,195 @@
+"use strict";
+
+const { describe, it } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const ROOT = path.resolve(__dirname, "..");
+const { evaluateCircuit, SWITCH_NAMES, verticalCols } = require(path.join(ROOT, "margin-game.js"));
+const { GRID, OFFSET, snapToGrid, gridToDoc, buildPcbPath } = require(path.join(ROOT, "bg-circuit.js"));
+
+function stateFromBits(bits) {
+  const s = {};
+  SWITCH_NAMES.forEach((name, i) => {
+    s[name] = bits[i] ? 1 : 0;
+  });
+  return s;
+}
+
+describe("margin-game.js circuit logic", () => {
+  it("exports 12 switch names in stage order", () => {
+    assert.deepEqual(SWITCH_NAMES, [
+      "a0", "a1", "b0", "b1", "c0", "c1", "d0", "d1", "e0", "e1", "f0", "f1",
+    ]);
+  });
+
+  it("outputs all zeros when all switches are off", () => {
+    const res = evaluateCircuit(stateFromBits(new Array(12).fill(0)));
+    assert.deepEqual(res.nodes, [0, 0, 0, 0, 0, 0]);
+  });
+
+  it("makes stage 1 an AND gate with only [1,1] unlocking stage 2", () => {
+    const passing = [];
+    for (const a0 of [0, 1]) {
+      for (const a1 of [0, 1]) {
+        const res = evaluateCircuit({ a0, a1 });
+        if (res.N1 === 1) passing.push([a0, a1]);
+      }
+    }
+    assert.deepEqual(passing, [[1, 1]]);
+  });
+
+  it("characterizes all 6 stages over the full 4,096-state truth table with zero auto-passes", () => {
+    const expectedCounts = [1, 1, 11, 15, 22, 8];
+
+    for (let stage = 1; stage <= 6; stage++) {
+      const validPrefixes = new Set();
+      let autoPasses = 0;
+
+      for (let mask = 0; mask < 4096; mask++) {
+        const bits = Array.from({ length: 12 }, (_, i) => (mask >> i) & 1);
+        const res = evaluateCircuit(stateFromBits(bits));
+        const prevOk = stage === 1 ? true : res.nodes[stage - 2] === 1;
+        const curOk = res.nodes[stage - 1] === 1;
+
+        if (prevOk && curOk) {
+          validPrefixes.add(bits.slice(0, stage * 2).join(""));
+        }
+        if (
+          prevOk &&
+          bits[(stage - 1) * 2] === 0 &&
+          bits[(stage - 1) * 2 + 1] === 0 &&
+          curOk
+        ) {
+          autoPasses++;
+        }
+      }
+
+      assert.equal(autoPasses, 0, `stage ${stage} should not auto-pass at 00`);
+      assert.equal(
+        validPrefixes.size,
+        expectedCounts[stage - 1],
+        `stage ${stage} valid prefix count mismatch`
+      );
+    }
+  });
+
+  it("supports the forward walkthrough and backtracking win path", () => {
+    const steps = [
+      [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]],
+      [[1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0]],
+      [[1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0], [1, 1, 0, 0, 0, 0]],
+      [[1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0], [1, 1, 1, 0, 0, 0]],
+      [[1, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0], [1, 1, 1, 1, 0, 0]],
+      [[1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0], [1, 1, 1, 1, 1, 0]],
+      [[1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1], [1, 1, 1, 1, 1, 0]],
+      [[0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1], [0, 1, 1, 1, 1, 1]],
+    ];
+
+    for (const [bits, expected] of steps) {
+      assert.deepEqual(evaluateCircuit(stateFromBits(bits)).nodes, expected);
+    }
+  });
+
+  it("keeps vertical rail columns strictly ordered without overlap across widths", () => {
+    for (const W of [136, 146, 172, 220, 400, 600]) {
+      const c = verticalCols(W);
+      assert.ok(c.busSideX + 3 < c.gxL - 12, `bus/left overlap at W=${W}`);
+      assert.ok(c.gxL + 12 < c.gxM - 12, `left/mid overlap at W=${W}`);
+      assert.ok(c.gxM + 12 < c.gxR - 12, `mid/right overlap at W=${W}`);
+      assert.ok(c.gxR + 14 <= W, `right edge overflow at W=${W}`);
+    }
+  });
+});
+
+describe("bg-circuit.js grid and routing helpers", () => {
+  it("matches the 24x24px dot-grid center offset", () => {
+    assert.equal(GRID, 24);
+    assert.equal(OFFSET, 12);
+  });
+
+  it("round-trips snapToGrid and gridToDoc across origin, positive, and negative cells", () => {
+    const samples = [
+      [0, 0],
+      [1, 1],
+      [3, 5],
+      [-2, 4],
+      [-5, -3],
+    ];
+    for (const [gx, gy] of samples) {
+      const doc = gridToDoc(gx, gy);
+      assert.deepEqual(doc, { x: gx * 24 + 12, y: gy * 24 + 12 });
+      assert.deepEqual(snapToGrid(doc.x, doc.y), { gx, gy });
+      // Math.round(-5 / 24) returns -0 in JS; normalize -0 -> 0 for strict deepEqual
+      const near = snapToGrid(doc.x + 5, doc.y - 5);
+      assert.equal(near.gx + 0, gx);
+      assert.equal(near.gy + 0, gy);
+    }
+  });
+
+  it("builds strictly cardinal or 45-degree PCB paths and handles zero-distance", () => {
+    assert.deepEqual(buildPcbPath(2, 3, 2, 3), [{ gx: 2, gy: 3 }]);
+
+    const pairs = [
+      [0, 0, 3, 0],
+      [0, 0, 0, 4],
+      [0, 0, 2, 2],
+      [0, 0, 3, 1],
+      [2, 5, -1, 1],
+      [1, 1, 4, 3],
+    ];
+    for (const [ax, ay, bx, by] of pairs) {
+      const pts = buildPcbPath(ax, ay, bx, by);
+      assert.deepEqual(pts[0], { gx: ax, gy: ay });
+      assert.deepEqual(pts[pts.length - 1], { gx: bx, gy: by });
+      for (let i = 1; i < pts.length; i++) {
+        const dx = Math.abs(pts[i].gx - pts[i - 1].gx);
+        const dy = Math.abs(pts[i].gy - pts[i - 1].gy);
+        assert.ok(dx === 0 || dy === 0 || dx === dy, `invalid angle (${dx}, ${dy})`);
+      }
+    }
+  });
+});
+
+describe("portfolio data and index.html wiring", () => {
+  it("loads 12 valid project entries with existing thumbnail files", () => {
+    const code = fs.readFileSync(path.join(ROOT, "projects.js"), "utf8");
+    const projects = vm.runInNewContext(`${code}\nPROJECTS;`);
+
+    assert.equal(projects.length, 12);
+    for (const p of projects) {
+      assert.equal(typeof p.name, "string");
+      assert.ok(p.name.length > 0);
+      assert.equal(typeof p.description, "string");
+      assert.ok(p.description.length > 0);
+      assert.ok(p.repo || p.link, `project ${p.name} needs repo or link`);
+      if (p.image) {
+        const imgPath = path.join(ROOT, p.image);
+        assert.ok(fs.existsSync(imgPath), `missing image ${p.image}`);
+      }
+    }
+  });
+
+  it("wires scripts, mount elements, and header links in index.html", () => {
+    const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+    for (const token of [
+      'id="bgCircuit"',
+      'id="projects"',
+      'id="mgLeft"',
+      'id="mgBottom"',
+      'id="mgRight"',
+      'src="projects.js',
+      'src="margin-game.js',
+      'src="bg-circuit.js',
+      'href="Rodean_Azari_Resume.pdf"',
+      "https://github.com/RodeanAzari",
+      "https://www.linkedin.com/in/rodean-azari-1a262927a/",
+      "mailto:rodeanazari@gmail.com",
+      "tel:",
+    ]) {
+      assert.ok(html.includes(token), `index.html missing ${token}`);
+    }
+  });
+});
