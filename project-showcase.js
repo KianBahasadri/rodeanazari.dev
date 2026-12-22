@@ -9,12 +9,14 @@
 
   const HOVER_TOOLTIP_DELAY_MS = 160;
   const TOOLTIP_HIDE_DELAY_MS = 90;
+  const FOCUS_KEYS = ["fpga", "hardware", "aerospace", "robotics", "embedded"];
 
   // Verified project telemetry & dual-image galleries curated from Rodean's repos/READMEs.
   const PROJECT_DETAILS = {
     "riscv-rv32i-tmr-core": {
       displayTitle: "RISC-V CPU (Doom + AI)",
       category: "FPGA · ASIC · ML",
+      focus: ["fpga", "hardware", "aerospace", "embedded"],
       tags: ["SystemVerilog", "RV32IM", "TMR Fault-Tol", "Sky130 GDSII"],
       metrics: [
         { label: "CLOCK (ARTY A7)", value: "100 MHz" },
@@ -36,6 +38,7 @@
     "ccsds-meteor-lrpt-receiver": {
       displayTitle: "Weather Satellite Receiver",
       category: "FPGA · RF / DSP",
+      focus: ["fpga", "hardware", "aerospace", "embedded"],
       tags: ["SystemVerilog", "72k OQPSK", "CCSDS FEC", "C++ Ground Stn"],
       metrics: [
         { label: "MODULATION", value: "72k OQPSK" },
@@ -55,6 +58,7 @@
     "fpga-itch-orderbook": {
       displayTitle: "FPGA Market Order Book",
       category: "FPGA · HFT",
+      focus: ["fpga", "hardware"],
       tags: ["SystemVerilog", "NASDAQ ITCH 5.0", "Ethernet/UDP", "BRAM"],
       metrics: [
         { label: "PROTOCOL", value: "ITCH 5.0" },
@@ -74,6 +78,7 @@
     Northstake: {
       displayTitle: "Northstake",
       category: "WEB · SAAS",
+      focus: [],
       tags: ["Construction Tech", "Tender Analysis", "Compliance", "Web App"],
       metrics: [
         { label: "MARKET", value: "Ontario" },
@@ -92,6 +97,7 @@
     locationtransform: {
       displayTitle: "Location Transform",
       category: "RUST · WASM",
+      focus: [],
       tags: ["Rust", "WebAssembly", "TypeScript", "Fourier DFT"],
       metrics: [
         { label: "ENGINE", value: "Rust/WASM" },
@@ -111,6 +117,7 @@
     "DMA-Engine": {
       displayTitle: "Linux PCIe DMA Driver",
       category: "LINUX KERNEL",
+      focus: ["hardware", "embedded"],
       tags: ["C", "Linux Driver", "QEMU PCIe", "MSI / BAR0"],
       metrics: [
         { label: "STACK", value: "3 Layers" },
@@ -130,6 +137,7 @@
     "linux-latency-suite": {
       displayTitle: "Linux Latency Analyzer",
       category: "LINUX · RT",
+      focus: ["embedded", "robotics"],
       tags: ["C Harness", "PREEMPT_RT", "SMI Analysis", "Kernel Tuning"],
       metrics: [
         { label: "CONFIGS", value: "9 × 3 Runs" },
@@ -149,6 +157,7 @@
     "polytopia-engine": {
       displayTitle: "Polytopia Strategy AI",
       category: "C++ · AI / MCTS",
+      focus: [],
       tags: ["C++20", "MCTS / PUCT", "Self-Play", "4X Simulator"],
       metrics: [
         { label: "LANGUAGE", value: "C++20" },
@@ -168,6 +177,7 @@
     "serdes-lab": {
       displayTitle: "200G SerDes FPGA Lab",
       category: "FPGA · SERDES",
+      focus: ["fpga", "hardware"],
       tags: ["SystemVerilog", "PAM4 802.3dj", "KP4 FEC", "Arty A7"],
       metrics: [
         { label: "LINE RATE", value: "200 Gb/s" },
@@ -187,6 +197,7 @@
     "fpga-rs-core": {
       displayTitle: "Reed-Solomon Error Decoder",
       category: "RTL IP · FEC",
+      focus: ["fpga", "hardware", "aerospace"],
       tags: ["SystemVerilog", "CCSDS RS(255,223)", "KP4 RS(544,514)", "1 sym/clk"],
       metrics: [
         { label: "CCSDS", value: "RS(255,223)" },
@@ -206,6 +217,7 @@
     "fpga-eth-core": {
       displayTitle: "FPGA Ethernet & UDP Core",
       category: "RTL IP · NET",
+      focus: ["fpga", "hardware", "embedded"],
       tags: ["SystemVerilog", "10/100 MAC", "UDP Stack", "MII"],
       metrics: [
         { label: "PHY", value: "10/100 MII" },
@@ -225,6 +237,7 @@
     "tb-common": {
       displayTitle: "FPGA Verification Toolkit",
       category: "VERIFICATION",
+      focus: ["fpga", "hardware"],
       tags: ["Python", "cocotb", "AXI4-Stream", "Scoreboard"],
       metrics: [
         { label: "FRAMEWORK", value: "cocotb" },
@@ -249,6 +262,7 @@
     return {
       displayTitle: (project && project.name) || "Project",
       category: "HARDWARE · SW",
+      focus: [],
       tags: ["Project"],
       metrics: [{ label: "TYPE", value: "Build" }],
       highlights: [project && project.description ? project.description : "Engineering project."],
@@ -364,12 +378,19 @@
     };
   }
 
+  function getProjectFocusKeys(project) {
+    const d = getProjectDetail(project);
+    return Array.isArray(d.focus) ? d.focus : [];
+  }
+
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
       PROJECT_DETAILS,
+      FOCUS_KEYS,
       HOVER_TOOLTIP_DELAY_MS,
       TOOLTIP_HIDE_DELAY_MS,
       getProjectDetail,
+      getProjectFocusKeys,
       computeTooltipPosition,
     };
   }
@@ -525,10 +546,21 @@
     }
   }
 
+  function highlightFocusTags(keys) {
+    const line = document.getElementById("focusLine");
+    if (!line) return;
+    const active = new Set(Array.isArray(keys) ? keys : []);
+    line.classList.toggle("has-highlight", active.size > 0);
+    for (const el of line.querySelectorAll(".focus-tag[data-focus]")) {
+      el.classList.toggle("is-lit", active.has(el.getAttribute("data-focus")));
+    }
+  }
+
   function hideProjectTooltip(immediate) {
     clearTipShowTimer();
     clearTipHideTimer();
     clearTipFadeTimer();
+    if (immediate) highlightFocusTags([]);
     if (!tooltipEls || !tooltipEls.tip.classList.contains("is-visible")) return;
 
     tooltipEls.tip.classList.remove("is-open");
@@ -740,6 +772,7 @@
 
   function closeProjectModal() {
     hideProjectTooltip(true);
+    highlightFocusTags([]);
     if (!modalEls || !modalEls.backdrop.classList.contains("is-visible")) return;
     modalEls.backdrop.classList.remove("is-open");
     modalEls.backdrop.setAttribute("aria-hidden", "true");
@@ -838,6 +871,7 @@
         if (e.pointerType === "touch") return;
         if (document.documentElement.classList.contains("intro-active")) return;
         if (modalEls && modalEls.backdrop.classList.contains("is-visible")) return;
+        highlightFocusTags(getProjectFocusKeys(p));
         clearTipHideTimer();
         clearTipShowTimer();
         if (tooltipEls && tooltipEls.tip.classList.contains("is-open")) {
@@ -854,6 +888,7 @@
         clearTipHideTimer();
         tipHideTimer = setTimeout(() => {
           hideProjectTooltip(false);
+          highlightFocusTags([]);
         }, TOOLTIP_HIDE_DELAY_MS);
       });
       card.addEventListener("click", () => {
@@ -867,6 +902,7 @@
   }
 
   window.renderFlashyProjects = renderFlashyProjects;
+  window.highlightFocusTags = highlightFocusTags;
   window.showProjectTooltip = showProjectTooltip;
   window.hideProjectTooltip = hideProjectTooltip;
   window.openProjectModal = openProjectModal;

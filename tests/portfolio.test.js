@@ -9,9 +9,11 @@ const vm = require("node:vm");
 const ROOT = path.resolve(__dirname, "..");
 const {
   PROJECT_DETAILS,
+  FOCUS_KEYS,
   HOVER_TOOLTIP_DELAY_MS,
   TOOLTIP_HIDE_DELAY_MS,
   getProjectDetail,
+  getProjectFocusKeys,
   computeTooltipPosition,
 } = require(path.join(ROOT, "project-showcase.js"));
 const {
@@ -450,5 +452,37 @@ describe("project-showcase.js clean cards, large hover tooltip, and click-only m
       assert.ok(Array.isArray(d.metrics) && d.metrics.length >= 2, `need >=2 metrics for ${p.name}`);
       assert.ok(Array.isArray(d.highlights) && d.highlights.length >= 2, `need >=2 highlights for ${p.name}`);
     }
+  });
+
+  it("maps valid header focus keys across projects and wires click-to-copy on heroName", () => {
+    const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+    assert.ok(html.includes('id="focusLine"'));
+    assert.ok(html.includes("heroCopySquish"));
+    assert.ok(html.includes("Copied to clipboard"));
+    assert.ok(html.includes('role="button"') && html.includes('id="heroName"'));
+    for (const k of FOCUS_KEYS) {
+      assert.ok(html.includes(`data-focus="${k}"`), `missing focus tag ${k}`);
+    }
+
+    const code = fs.readFileSync(path.join(ROOT, "projects.js"), "utf8");
+    const projects = vm.runInNewContext(`${code}\nPROJECTS;`);
+    const covered = new Set();
+    const valid = new Set(FOCUS_KEYS);
+    for (const p of projects) {
+      const keys = getProjectFocusKeys(p);
+      assert.ok(Array.isArray(keys), `focus keys must be array for ${p.name}`);
+      for (const k of keys) {
+        assert.ok(valid.has(k), `invalid focus key "${k}" on ${p.name}`);
+        covered.add(k);
+      }
+    }
+    assert.equal(covered.size, FOCUS_KEYS.length, "all 5 focus keys must be covered by at least one project");
+
+    const byRepo = (repo) => projects.find((p) => p.repo === repo || p.name === repo);
+    assert.deepEqual(getProjectFocusKeys(byRepo("riscv-rv32i-tmr-core")), ["fpga", "hardware", "aerospace", "embedded"]);
+    assert.deepEqual(getProjectFocusKeys(byRepo("ccsds-meteor-lrpt-receiver")), ["fpga", "hardware", "aerospace", "embedded"]);
+    assert.deepEqual(getProjectFocusKeys(byRepo("linux-latency-suite")), ["embedded", "robotics"]);
+    assert.deepEqual(getProjectFocusKeys(byRepo("Northstake")), []);
+    assert.deepEqual(getProjectFocusKeys(byRepo("locationtransform")), []);
   });
 });
