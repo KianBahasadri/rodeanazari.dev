@@ -7,7 +7,14 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const ROOT = path.resolve(__dirname, "..");
-const { evaluateCircuit, SWITCH_NAMES, verticalCols } = require(path.join(ROOT, "margin-game.js"));
+const {
+  evaluateCircuit,
+  SWITCH_NAMES,
+  verticalCols,
+  buildLeftSvg,
+  buildBridgeSvg,
+  buildRightSvg,
+} = require(path.join(ROOT, "margin-game.js"));
 const { GRID, OFFSET, snapToGrid, gridToDoc, buildPcbPath } = require(path.join(ROOT, "bg-circuit.js"));
 const {
   STAGE_FREQS,
@@ -112,6 +119,44 @@ describe("margin-game.js circuit logic", () => {
       assert.ok(c.gxM + 12 < c.gxR - 12, `mid/right overlap at W=${W}`);
       assert.ok(c.gxR + 14 <= W, `right edge overflow at W=${W}`);
     }
+  });
+
+  it("hides premature wires until their destination stage is unlocked", () => {
+    const v = evaluateCircuit(stateFromBits(new Array(12).fill(0)));
+    const W = 180;
+    const H = 1400;
+    const { busSideX } = verticalCols(W);
+
+    const left1 = buildLeftSvg(v, 1, W, H);
+    assert.ok(!left1.includes('data-stage="2"'), "stage 1 must not render stage 2 elements");
+    assert.ok(!left1.includes('data-stage="3"'), "stage 1 must not render stage 3 elements");
+    assert.ok(!left1.includes(`H ${busSideX} `), "stage 1 must not render a0 bus wire");
+
+    const left2 = buildLeftSvg(v, 2, W, H);
+    assert.ok(left2.includes('data-stage="2"'), "stage 2 should render stage 2 elements");
+    assert.ok(!left2.includes('data-stage="3"'), "stage 2 must not render stage 3 elements");
+    assert.ok(!left2.includes(`H ${busSideX} `), "stage 2 must not render premature a0->stage3 bus wire");
+
+    const left3 = buildLeftSvg(v, 3, W, H);
+    assert.ok(left3.includes(`H ${busSideX} `), "stage 3 should render continuous a0 bus wire");
+    assert.ok(left3.includes('data-stage="3" data-role="feed"'), "stage 3 should tag feed wires");
+    assert.ok(!left3.includes(`V ${H}`), "stage 3 must not drop wires to bottom bridge yet");
+
+    const left4 = buildLeftSvg(v, 4, W, H);
+    const bridge4 = buildBridgeSvg(v, 4, 1400, 90, 176, 1310, 1234);
+    assert.ok(left4.includes('data-stage="4" data-role="feed" data-leg="1"'));
+    assert.ok(bridge4.includes('data-stage="4" data-role="feed" data-leg="2"'));
+    assert.ok(!bridge4.includes('data-stage="5"'), "stage 4 bridge must not render stage 5 wires");
+
+    const bridge5 = buildBridgeSvg(v, 5, 1400, 90, 176, 1310, 1234);
+    const right5 = buildRightSvg(v, 5, W, H);
+    assert.ok(bridge5.includes('data-stage="5" data-role="feed" data-leg="1"'));
+    assert.ok(right5.includes('data-stage="5" data-role="feed" data-leg="2"'));
+    assert.ok(!right5.includes('data-stage="6"'), "stage 5 must not render stage 6 elements");
+
+    const right6 = buildRightSvg(v, 6, W, H);
+    assert.ok(right6.includes('data-stage="6" data-role="feed"'));
+    assert.ok(right6.includes('data-secret="1"'));
   });
 });
 
