@@ -485,4 +485,12 @@ describe("project-showcase.js clean cards, large hover tooltip, and click-only m
     assert.deepEqual(getProjectFocusKeys(byRepo("Northstake")), []);
     assert.deepEqual(getProjectFocusKeys(byRepo("locationtransform")), []);
   });
+
+  it("wires the cookie-style vibe-coded projects gotcha banner in index.html", () => {
+    const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+    assert.ok(html.includes('id="vibeBanner"'));
+    assert.ok(html.includes('id="vibeHideBtn"'));
+    assert.ok(html.includes("Click here to hide all vibe-coded projects."));
+    assert.ok(html.includes("None of these projects are vibe-coded."));
+  });
 });
