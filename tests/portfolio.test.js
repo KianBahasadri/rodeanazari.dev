@@ -31,6 +31,7 @@ const {
 } = require(path.join(ROOT, "margin-game.js"));
 const { GRID, OFFSET, snapToGrid, gridToDoc, buildPcbPath } = require(path.join(ROOT, "bg-circuit.js"));
 const {
+  ASSET_VER,
   STAGE_FREQS,
   CURSOR_SCALE_RATES,
   CURSOR_MIN_INTERVAL_MS,
@@ -38,8 +39,10 @@ const {
   SFX_FILES,
   MUSIC_SRC,
   DEFAULT_VOL,
+  MAX_RESUME_DELAY_MS,
   clampVolume,
   wrapTrackIndex,
+  isPlaybackFresh,
 } = require(path.join(ROOT, "audio-fx.js"));
 
 function stateFromBits(bits) {
@@ -528,6 +531,36 @@ describe("audio-fx.js helpers and assets", () => {
     assert.ok(attrText.includes("Cyber Intrusion"), "ATTRIBUTION.txt missing Cyber Intrusion");
     assert.ok(attrText.includes("Tron"), "ATTRIBUTION.txt missing Tron SFX note");
   });
+
+  it("prevents stale queued intro SFX on blocked autoplay and bumps cache-bust versions", () => {
+    assert.equal(ASSET_VER, "3");
+    assert.ok(MAX_RESUME_DELAY_MS > 0 && MAX_RESUME_DELAY_MS <= 300);
+
+    assert.equal(isPlaybackFresh(1000, 1000), true);
+    assert.equal(isPlaybackFresh(1000, 1250), true);
+    assert.equal(isPlaybackFresh(1000, 1251), false);
+    assert.equal(isPlaybackFresh(1000, 5000), false);
+    assert.equal(isPlaybackFresh(1000, 999), false);
+    assert.equal(isPlaybackFresh(NaN, 1000), false);
+    assert.equal(isPlaybackFresh(1000, 1050, 40), false);
+
+    const audioSrc = fs.readFileSync(path.join(ROOT, "audio-fx.js"), "utf8");
+    const popBlock = audioSrc.match(/function playHeroPop\([\s\S]*?\n  \}/);
+    const dockBlock = audioSrc.match(/function playHeroDock\([\s\S]*?\n  \}/);
+    const secBlock = audioSrc.match(/function playSectionReveal\([\s\S]*?\n  \}/);
+    const scanBlock = audioSrc.match(/function playScanline\([\s\S]*?\n  \}/);
+    assert.ok(popBlock && popBlock[0].includes("allowResume: false"), "playHeroPop must disable resume queueing");
+    assert.ok(dockBlock && dockBlock[0].includes("allowResume"), "playHeroDock must support allowResume");
+    assert.ok(secBlock && secBlock[0].includes("allowResume: false"), "playSectionReveal must disable resume queueing");
+    assert.ok(scanBlock && scanBlock[0].includes("allowResume: false"), "playScanline must disable resume queueing");
+    assert.ok(audioSrc.includes("isPlaybackFresh(requestedAt, performance.now(), maxDelay)"), "resume().then must guard freshness");
+    assert.ok(!/\.volume\s*=\s*0\s*;[\s\S]{0,120}\.play\(/.test(audioSrc), "must never start audio.play() at volume 0");
+
+    const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+    assert.ok(html.includes('src="audio-fx.js?v=7"'), "index.html must load audio-fx.js?v=7");
+    const introBlock = html.match(/\(function runIntro\(\)[\s\S]*?\}\)\(\);/);
+    assert.ok(introBlock && introBlock[0].includes("playHeroDock({ allowResume: false })"), "runIntro must pass allowResume: false to playHeroDock");
+  });
 });
 
 describe("site icon assets and index.html wiring", () => {
@@ -752,5 +785,25 @@ describe("project-showcase.js clean cards, large hover tooltip, and click-only m
     assert.ok(mobBlock.includes("padding: 28px 18px 24px"), "mobile header must keep 18px horizontal padding");
     const btnMatch = mobBlock.match(/\.mp-btn\s*\{\s*width:\s*(\d+)px;\s*height:\s*(\d+)px;/);
     assert.ok(btnMatch && parseInt(btnMatch[1], 10) >= 40 && parseInt(btnMatch[2], 10) >= 40, "mobile music buttons must be >=40px");
+  });
+
+  it("hides scrollbars cross-browser and renders sharp cyberpunk double-chevron modal arrows", () => {
+    const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+    const htmlBodyBlock = html.match(/html,\s*body\s*\{[\s\S]*?\}/);
+    assert.ok(htmlBodyBlock && htmlBodyBlock[0].includes("scrollbar-width: none"), "html, body must set scrollbar-width: none");
+    assert.ok(html.includes("html::-webkit-scrollbar") && html.includes("body::-webkit-scrollbar"), "must hide webkit page scrollbar");
+    assert.ok(html.includes(".pm-body::-webkit-scrollbar") && html.includes(".pm-thumbs::-webkit-scrollbar"), "must hide webkit modal scrollbars");
+    assert.ok(html.includes('src="project-showcase.js?v=8"'), "index.html must load project-showcase.js?v=8");
+
+    const pmNavBlock = html.match(/\.pm-nav\s*\{[\s\S]*?\}/);
+    assert.ok(pmNavBlock && !pmNavBlock[0].includes("border-radius: 50%"), ".pm-nav must not be a soft rounded circle");
+    assert.ok(html.includes(".pm-chev-lead") && html.includes(".pm-chev-trail"), "index.html must style double-chevron polygons");
+
+    const showcaseSrc = fs.readFileSync(path.join(ROOT, "project-showcase.js"), "utf8");
+    const prevBtn = showcaseSrc.match(/id="pmPrev"[\s\S]*?<\/button>/);
+    const nextBtn = showcaseSrc.match(/id="pmNext"[\s\S]*?<\/button>/);
+    assert.ok(prevBtn && prevBtn[0].includes('<polygon class="pm-chev-lead"') && prevBtn[0].includes('<polygon class="pm-chev-trail"'), "#pmPrev must render double-chevron polygons");
+    assert.ok(nextBtn && nextBtn[0].includes('<polygon class="pm-chev-lead"') && nextBtn[0].includes('<polygon class="pm-chev-trail"'), "#pmNext must render double-chevron polygons");
+    assert.ok(!prevBtn[0].includes('stroke-linecap="round"') && !nextBtn[0].includes('stroke-linecap="round"'), "modal chevrons must not use rounded linecap");
   });
 });

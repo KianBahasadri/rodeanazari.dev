@@ -1,4 +1,4 @@
-// Corner vaporwave/synthwave music player (4-track Kevin MacLeod playlist, CC BY 4.0)
+// Corner vaporwave/synthwave music player (4-track Opus WebM playlist)
 // + 10 loud, custom-synthesized Tron-style SFX decoded into Web Audio AudioBuffers
 // and routed through a DynamicsCompressorNode bus so overlapping sounds hit hard
 // without clipping.
@@ -21,7 +21,7 @@
   ];
 
   const MUSIC_SRC = TRACKS[0].src;
-  const ASSET_VER = "2";
+  const ASSET_VER = "3";
   const withVer = (src) => `${src}?v=${ASSET_VER}`;
 
   const SFX_FILES = {
@@ -41,6 +41,7 @@
   const CURSOR_SCALE_RATES = [0.75, 0.89, 1.0, 1.12, 1.33, 1.5];
   const CURSOR_MIN_INTERVAL_MS = 68;
   const DEFAULT_VOL = 0.38;
+  const MAX_RESUME_DELAY_MS = 250;
 
   function clampVolume(v) {
     const n = Number(v);
@@ -55,8 +56,20 @@
     return ((base + step) % count + count) % count;
   }
 
+  function isPlaybackFresh(requestedAtMs, nowMs, maxDelayMs = MAX_RESUME_DELAY_MS) {
+    const req = Number(requestedAtMs);
+    const now = Number(nowMs);
+    const max = Number(maxDelayMs);
+    if (!Number.isFinite(req) || !Number.isFinite(now) || !Number.isFinite(max) || max < 0) {
+      return false;
+    }
+    const delta = now - req;
+    return delta >= 0 && delta <= max;
+  }
+
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
+      ASSET_VER,
       STAGE_FREQS,
       CURSOR_SCALE_RATES,
       CURSOR_MIN_INTERVAL_MS,
@@ -64,8 +77,10 @@
       SFX_FILES,
       MUSIC_SRC,
       DEFAULT_VOL,
+      MAX_RESUME_DELAY_MS,
       clampVolume,
       wrapTrackIndex,
+      isPlaybackFresh,
     };
   }
   if (typeof document === "undefined") {
@@ -312,9 +327,7 @@
   function playSample(key, opts) {
     if (userPaused) return;
     const options = opts || {};
-    const c = ensureContext();
-    if (!c) return;
-    preloadSfx();
+    const allowResume = options.allowResume !== false;
 
     const trigger = (audioCtx) => {
       const buf = sfxBuffers[key];
@@ -334,12 +347,25 @@
       }
     };
 
+    if (!allowResume) {
+      if (!ctx || ctx.state !== "running") return;
+      preloadSfx();
+      trigger(ctx);
+      return;
+    }
+
+    const c = ensureContext();
+    if (!c) return;
+    preloadSfx();
+
     if (c.state === "running") {
       trigger(c);
     } else if (c.state === "suspended") {
+      const requestedAt = performance.now();
+      const maxDelay = options.maxDelayMs == null ? MAX_RESUME_DELAY_MS : options.maxDelayMs;
       c.resume()
         .then(() => {
-          if (!userPaused && c.state === "running") {
+          if (!userPaused && c.state === "running" && isPlaybackFresh(requestedAt, performance.now(), maxDelay)) {
             trigger(c);
           }
         })
@@ -349,13 +375,16 @@
 
   function playHeroPop() {
     playSample("heroPop", {
+      allowResume: false,
       volume: 0.90,
       fallback: () => playTone(110, 293.66, 0.36, "sawtooth", 0.24, 0),
     });
   }
 
-  function playHeroDock() {
+  function playHeroDock(opts) {
+    const allowResume = opts && opts.allowResume === false ? false : true;
     playSample("heroDock", {
+      allowResume,
       volume: 0.88,
       fallback: () => playTone(1174.66, 587.33, 0.24, "sawtooth", 0.22, 0),
     });
@@ -363,6 +392,7 @@
 
   function playSectionReveal() {
     playSample("sectionIn", {
+      allowResume: false,
       volume: 0.78,
       fallback: () => playTone(620, 1480, 0.16, "sawtooth", 0.16, 0),
     });
@@ -371,6 +401,7 @@
   function playScanline(durationMs) {
     const rate = 2100 / Math.max(800, durationMs || 2100);
     playSample("scanline", {
+      allowResume: false,
       volume: 0.95,
       rate,
       fallback: () => playTone(146.83, 587.33, Math.max(0.4, (durationMs || 2100) / 1000) * 0.9, "sawtooth", 0.18, 0),

@@ -672,7 +672,10 @@
     backdrop.innerHTML =
       `<div class="pm-stage" id="projectModalStage">` +
         `<button type="button" class="pm-nav pm-nav-prev" id="pmPrev" aria-label="Previous project">` +
-          `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>` +
+          `<svg viewBox="0 0 44 56" aria-hidden="true">` +
+            `<polygon class="pm-chev-trail" points="42,6 33,6 20,28 33,50 42,50 29,28"/>` +
+            `<polygon class="pm-chev-lead" points="24,6 15,6 2,28 15,50 24,50 11,28"/>` +
+          `</svg>` +
         `</button>` +
         `<div class="pm-shell" id="projectModalShell" role="dialog" aria-modal="true" aria-labelledby="pmTitle">` +
           `<div class="pm-head">` +
@@ -703,7 +706,10 @@
           `</div>` +
         `</div>` +
         `<button type="button" class="pm-nav pm-nav-next" id="pmNext" aria-label="Next project">` +
-          `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>` +
+          `<svg viewBox="0 0 44 56" aria-hidden="true">` +
+            `<polygon class="pm-chev-trail" points="2,6 11,6 24,28 11,50 2,50 15,28"/>` +
+            `<polygon class="pm-chev-lead" points="20,6 29,6 42,28 29,50 20,50 33,28"/>` +
+          `</svg>` +
         `</button>` +
       `</div>`;
 
