@@ -971,6 +971,11 @@
       return 1 - Math.pow(1 - t, 3);
     }
 
+    function easeInOutQuad(x) {
+      const t = Math.max(0, Math.min(1, x));
+      return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    }
+
     function animateStageUnlock(stage) {
       clearStageAnim();
       const stageEls = [];
@@ -1040,23 +1045,23 @@
 
       const maxLen = (arr) => arr.reduce((m, it) => Math.max(m, it.len), 0);
       const hasLeg2 = leg2Feeds.length > 0;
-      let leg1Dur = 780;
+      let leg1Dur = 1500;
       let leg2Dur = 0;
-      let feedTotal = 780;
+      let feedTotal = 1500;
       if (hasLeg2) {
         const l1 = maxLen(leg1Feeds);
         const l2 = maxLen(leg2Feeds);
         const totalL = Math.max(1, l1 + l2);
-        feedTotal = 940;
-        leg1Dur = Math.max(280, Math.min(460, Math.round(feedTotal * (l1 / totalL))));
+        feedTotal = 1850;
+        leg1Dur = Math.max(540, Math.min(920, Math.round(feedTotal * (l1 / totalL))));
         leg2Dur = feedTotal - leg1Dur;
       }
 
-      const tHit = feedTotal - 80;
-      const totalDur = tHit + 820;
+      const tHit = feedTotal - 120;
+      const totalDur = tHit + 1580;
 
       const updateFeedGroup = (group, p, active) => {
-        const ep = easeOutCubic(p);
+        const ep = easeInOutQuad(p);
         for (const item of group) {
           const drawn = item.len * ep;
           item.el.style.strokeDashoffset = `${(item.len - drawn).toFixed(2)}`;
@@ -1092,8 +1097,8 @@
           updateFeedGroup(leg2Feeds, p2, t > leg1Dur && t <= feedTotal);
         }
 
-        // Circuit Impact & Cascade Phase (slower, smoother Tron reveal)
-        const n1p = Math.max(0, Math.min(1, (t - tHit) / 360));
+        // Circuit Impact & Cascade Phase (slow, steady Tron reveal)
+        const n1p = Math.max(0, Math.min(1, (t - tHit) / 680));
         for (const el of nodes1) {
           el.style.opacity = n1p.toFixed(3);
           if (n1p > 0 && n1p < 0.75) {
@@ -1103,17 +1108,17 @@
           }
         }
 
-        const w1p = easeOutCubic((t - (tHit + 80)) / 420);
+        const w1p = easeInOutQuad((t - (tHit + 160)) / 820);
         for (const item of innerWires1) {
           item.el.style.strokeDashoffset = `${(item.len * (1 - w1p)).toFixed(2)}`;
         }
 
-        const w2p = easeOutCubic((t - (tHit + 320)) / 420);
+        const w2p = easeInOutQuad((t - (tHit + 620)) / 820);
         for (const item of innerWires2) {
           item.el.style.strokeDashoffset = `${(item.len * (1 - w2p)).toFixed(2)}`;
         }
 
-        const n2p = Math.max(0, Math.min(1, (t - (tHit + 420)) / 360));
+        const n2p = Math.max(0, Math.min(1, (t - (tHit + 840)) / 680));
         for (const el of nodes2) {
           el.style.opacity = n2p.toFixed(3);
           if (n2p > 0 && n2p < 0.75) {

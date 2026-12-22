@@ -210,6 +210,8 @@ describe("margin-game.js circuit logic", () => {
     assert.ok(!mgSrc.includes("dQw4w9WgXcQ"), "old Rickroll ID must be removed");
     assert.ok(!mgSrc.includes("mg-modal-foot"), "secret video modal footer must be removed");
     assert.ok(!mgSrc.includes("Signal reached the output."), "secret video modal footer copy must be removed");
+    assert.ok(mgSrc.includes("leg1Dur = 1500") && mgSrc.includes("feedTotal = 1850") && mgSrc.includes("easeInOutQuad"), "stage reveal animation must stay slow and smooth");
+    assert.ok(html.includes('src="margin-game.js?v=13"'), "index.html must load margin-game.js?v=13");
   });
 
   it("supports ?puzzle=solve query string pointing to the winning state", () => {
