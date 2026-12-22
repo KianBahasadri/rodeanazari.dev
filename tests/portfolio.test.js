@@ -506,7 +506,9 @@ describe("audio-fx.js helpers and assets", () => {
       assert.ok(fs.statSync(trackPath).size > 100000, `track unexpectedly small: ${track.src}`);
     }
 
-    assert.ok(CURSOR_MIN_INTERVAL_MS > 0);
+    assert.ok(CURSOR_MIN_INTERVAL_MS >= 100);
+    const audioFxSrc = fs.readFileSync(path.join(ROOT, "audio-fx.js"), "utf8");
+    assert.ok(audioFxSrc.includes("const volume = 0.10 + speed * 0.08;"), "cursor trace volume should stay subtle");
     assert.ok(CURSOR_SCALE_RATES.length >= 4);
     for (let i = 0; i < CURSOR_SCALE_RATES.length; i++) {
       assert.ok(CURSOR_SCALE_RATES[i] > 0);
@@ -557,7 +559,7 @@ describe("audio-fx.js helpers and assets", () => {
     assert.ok(!/\.volume\s*=\s*0\s*;[\s\S]{0,120}\.play\(/.test(audioSrc), "must never start audio.play() at volume 0");
 
     const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-    assert.ok(html.includes('src="audio-fx.js?v=10"'), "index.html must load audio-fx.js?v=10");
+    assert.ok(html.includes('src="audio-fx.js?v=11"'), "index.html must load audio-fx.js?v=11");
     const introBlock = html.match(/\(function runIntro\(\)[\s\S]*?\}\)\(\);/);
     assert.ok(introBlock && introBlock[0].includes("playHeroDock({ allowResume: false })"), "runIntro must pass allowResume: false to playHeroDock");
   });
@@ -812,5 +814,24 @@ describe("project-showcase.js clean cards, large hover tooltip, and click-only m
     assert.ok(prevBtn && prevBtn[0].includes('<polygon class="pm-chev-lead"') && prevBtn[0].includes('<polygon class="pm-chev-trail"'), "#pmPrev must render double-chevron polygons");
     assert.ok(nextBtn && nextBtn[0].includes('<polygon class="pm-chev-lead"') && nextBtn[0].includes('<polygon class="pm-chev-trail"'), "#pmNext must render double-chevron polygons");
     assert.ok(!prevBtn[0].includes('stroke-linecap="round"') && !nextBtn[0].includes('stroke-linecap="round"'), "modal chevrons must not use rounded linecap");
+  });
+});
+
+describe("README.md redesign showcase", () => {
+  it("attributes the redesign to Kian Bahasadri and links existing showcase images and videos", () => {
+    const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
+    assert.ok(readme.includes("Kian Bahasadri"), "README must credit Kian Bahasadri");
+    assert.ok(readme.includes("https://kianbahasadri.github.io/rodeanazari.dev/"), "README must link live site");
+
+    const refs = new Set();
+    for (const m of readme.matchAll(/docs\/showcase\/[A-Za-z0-9_./-]+\.(?:png|mp4)/g)) {
+      refs.add(m[0]);
+    }
+    assert.ok(refs.size >= 15, `expected >=15 showcase asset refs, got ${refs.size}`);
+    for (const rel of refs) {
+      const fp = path.join(ROOT, rel);
+      assert.ok(fs.existsSync(fp), `missing showcase asset: ${rel}`);
+      assert.ok(fs.statSync(fp).size > 1000, `showcase asset unexpectedly small: ${rel}`);
+    }
   });
 });
