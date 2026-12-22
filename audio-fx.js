@@ -21,6 +21,8 @@
   ];
 
   const MUSIC_SRC = TRACKS[0].src;
+  const ASSET_VER = "2";
+  const withVer = (src) => `${src}?v=${ASSET_VER}`;
 
   const SFX_FILES = {
     heroPop: "audio/sfx/hero-pop.mp3",
@@ -118,7 +120,7 @@
     if (!c || typeof fetch !== "function") return;
     sfxPreloadStarted = true;
     for (const [key, src] of Object.entries(SFX_FILES)) {
-      fetch(src)
+      fetch(withVer(src))
         .then((res) => (res.ok ? res.arrayBuffer() : null))
         .then((buf) => (buf ? c.decodeAudioData(buf) : null))
         .then((decoded) => {
@@ -130,7 +132,7 @@
 
   function ensureMusic() {
     if (!music) {
-      music = new Audio(TRACKS[trackIndex].src);
+      music = new Audio(withVer(TRACKS[trackIndex].src));
       music.loop = false;
       music.preload = "metadata";
       music.volume = DEFAULT_VOL;
@@ -276,7 +278,7 @@
     trackIndex = wrapTrackIndex(trackIndex, delta, TRACKS.length);
     const el = ensureMusic();
     const shouldPlay = playing || Boolean(autoPlay) || !userPaused;
-    el.src = TRACKS[trackIndex].src;
+    el.src = withVer(TRACKS[trackIndex].src);
     el.currentTime = 0;
     el.volume = DEFAULT_VOL;
     updateUI();

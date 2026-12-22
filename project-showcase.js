@@ -1,0 +1,679 @@
+// Flashy dual-image project cards (zero description clutter) + techno electronic-themed
+// modal that slides in from a randomly chosen screen edge (left / right / top / bottom).
+// Keeps upstream projects.js completely untouched.
+//
+// Exports pure helpers when loaded in Node for characterization tests.
+
+(function () {
+  "use strict";
+
+  const SLIDE_DIRS = ["left", "right", "top", "bottom"];
+  const DIR_LABELS = {
+    left: "← LEFT",
+    right: "→ RIGHT",
+    top: "↑ TOP",
+    bottom: "↓ BOTTOM",
+  };
+
+  function pickSlideDirection(lastDir, rng) {
+    const rand = typeof rng === "function" ? rng : Math.random;
+    const choices = SLIDE_DIRS.filter((d) => d !== lastDir);
+    const pool = choices.length ? choices : SLIDE_DIRS;
+    const idx = Math.floor(Math.max(0, Math.min(0.999999, rand())) * pool.length);
+    return pool[idx];
+  }
+
+  // Verified project telemetry & dual-image galleries curated from Rodean's repos/READMEs.
+  const PROJECT_DETAILS = {
+    "riscv-rv32i-tmr-core": {
+      code: "MOD-01",
+      displayTitle: "RISC-V SoC // Doom & LLM",
+      category: "FPGA · ASIC · ML",
+      tags: ["SystemVerilog", "RV32IM", "TMR Fault-Tol", "Sky130 GDSII"],
+      metrics: [
+        { label: "CLOCK (ARTY A7)", value: "100 MHz" },
+        { label: "COREMARK / MHZ", value: "2.500" },
+        { label: "TMR 10K FAULTS", value: "0 Fails" },
+        { label: "TINY LLM", value: "53.8 tok/s" },
+      ],
+      highlights: [
+        "5-stage RV32IM core formally verified with riscv-formal (54/54 checks) and 100% UVM coverage (238/238 bins).",
+        "Runs Doom E1M1 at 100 MHz from SPI flash + 256 MB DDR3 with a 32 KiB 2-way data cache (5,065 frames bit-exact).",
+        "16×16 INT8 systolic array packs 2 MACs per DSP48E1 slice (2.41× speedup on stories260K LLM) + Sky130 DRC/LVS-clean GDSII.",
+      ],
+      gallery: [
+        { src: "images/riscv-doom-gameplay.webp", caption: "Doom E1M1 running live on the Arty A7-100T RV32IM SoC" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/riscv-rv32i-tmr-core/main/docs/img/vivado/phase-e/device.png", caption: "Vivado device view — TMR copies A/B/C + voter" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/riscv-rv32i-tmr-core/main/docs/img/fpgafirstlight.jpg", caption: "First light bring-up on the Digilent Arty A7-100T" },
+      ],
+    },
+    "ccsds-meteor-lrpt-receiver": {
+      code: "MOD-02",
+      displayTitle: "Meteor-M LRPT Receiver",
+      category: "FPGA · RF / DSP",
+      tags: ["SystemVerilog", "72k OQPSK", "CCSDS FEC", "C++ Ground Stn"],
+      metrics: [
+        { label: "MODULATION", value: "72k OQPSK" },
+        { label: "TARGET", value: "Arty A7-100T" },
+        { label: "VERIFICATION", value: "Bit-Exact" },
+      ],
+      highlights: [
+        "Full weather-satellite LRPT demodulator chain implemented in SystemVerilog against a Python golden model.",
+        "Outdoor V-dipole + SAWbird+ NOAA + RTL-SDR capture replayed through the FPGA receiver for real imagery.",
+        "Includes C++ ground station tooling comparing FPGA output directly against SatDump reference frames.",
+      ],
+      gallery: [
+        { src: "images/ccsds-meteor-lrpt-receiver.webp", caption: "Full outdoor snow capture setup: V-dipole, LNA, RTL-SDR, and Arty A7" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/ccsds-meteor-lrpt-receiver/main/docs/media/2026-11-21_phase-e_msu-mr-board-vs-satdump.jpg", caption: "MSU-MR satellite imagery: FPGA board vs. SatDump golden decode" },
+      ],
+    },
+    "fpga-itch-orderbook": {
+      code: "MOD-03",
+      displayTitle: "FPGA ITCH Order Book",
+      category: "FPGA · HFT",
+      tags: ["SystemVerilog", "NASDAQ ITCH 5.0", "Ethernet/UDP", "BRAM"],
+      metrics: [
+        { label: "PROTOCOL", value: "ITCH 5.0" },
+        { label: "DATASET", value: "Full Day" },
+        { label: "STORAGE", value: "Block RAM" },
+      ],
+      highlights: [
+        "Hardware Ethernet-to-order-book pipeline reconstructing NASDAQ ITCH 5.0 state directly inside Artix-7 block RAM.",
+        "Outputs best bid/offer (BBO) updates back to the host with deterministic hardware timestamps.",
+        "Verified message-by-message against a Python golden model across a full trading day on real AAPL data.",
+      ],
+      gallery: [
+        { src: "images/fpga-itch-orderbook.webp", caption: "Bench setup: oscilloscope on Arty Pmod pins + live order book" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/fpga-itch-orderbook/main/docs/media/2026-11-09_phase-d_board-vs-model-bbo-day.png", caption: "Full-day FPGA BBO trace overlaid against Python golden model" },
+      ],
+    },
+    Northstake: {
+      code: "MOD-04",
+      displayTitle: "Northstake",
+      category: "WEB · SAAS",
+      tags: ["Construction Tech", "Tender Analysis", "Compliance", "Web App"],
+      metrics: [
+        { label: "MARKET", value: "Ontario" },
+        { label: "SCOPE", value: "Tenders" },
+        { label: "TRACKING", value: "Act Dates" },
+      ],
+      highlights: [
+        "Reads lengthy construction tender packages before bidding to surface key requirements and risks.",
+        "Keeps contractor company records organized and ready for repeatable prequalification forms.",
+        "Tracks statutory Ontario Construction Act deadlines automatically across active bids and projects.",
+      ],
+      gallery: [
+        { src: "images/northstake.webp", caption: "Northstake platform landing page for Ontario contractors" },
+      ],
+    },
+    locationtransform: {
+      code: "MOD-05",
+      displayTitle: "Location Transform",
+      category: "RUST · WASM",
+      tags: ["Rust", "WebAssembly", "TypeScript", "Fourier DFT"],
+      metrics: [
+        { label: "ENGINE", value: "Rust/WASM" },
+        { label: "TOLERANCE", value: "0.1%" },
+        { label: "RENDERER", value: "Epicycles" },
+      ],
+      highlights: [
+        "Fetches real geographic borders for any country, state, city, or town and decomposes them into Fourier epicycles.",
+        "Computes DFT coefficients inside Rust/WebAssembly for crisp real-time rendering in the browser.",
+        "Handles multi-island boundaries with separate epicycle sets (mainland, Sicily, Sardinia, and more).",
+      ],
+      gallery: [
+        { src: "images/locationtransform.webp", caption: "Fourier epicycle animation converging on Italy's border" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/locationtransform/main/docs/media/italy-islands.png", caption: "50-term multi-island decomposition: mainland, Sicily & Sardinia" },
+      ],
+    },
+    "DMA-Engine": {
+      code: "MOD-06",
+      displayTitle: "PCIe DMA Engine",
+      category: "LINUX KERNEL",
+      tags: ["C", "Linux Driver", "QEMU PCIe", "MSI / BAR0"],
+      metrics: [
+        { label: "STACK", value: "3 Layers" },
+        { label: "BUS", value: "BAR0 / MSI" },
+        { label: "MODEL", value: "QEMU PCIe" },
+      ],
+      highlights: [
+        "Descriptor-ring MMIO DMA peripheral spanning QEMU PCIe device emulation, Linux kernel driver, and userspace bench.",
+        "Shares one core driver/ABI across both a bare-metal kernel-thread backend and emulated PCIe hardware.",
+        "Includes full latency histograms and p50/p99 transfer-size benchmarks comparing host and guest paths.",
+      ],
+      gallery: [
+        { src: "images/DMA-Engine.webp", caption: "dmademo live benchmark suite inside the QEMU Linux guest" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/DMA-Engine/main/docs/imgs/latency-by-size.png", caption: "p50 and p99 DMA latency across transfer sizes (host vs. guest)" },
+      ],
+    },
+    "linux-latency-suite": {
+      code: "MOD-07",
+      displayTitle: "Linux Latency Suite",
+      category: "LINUX · RT",
+      tags: ["C Harness", "PREEMPT_RT", "SMI Analysis", "Kernel Tuning"],
+      metrics: [
+        { label: "CONFIGS", value: "9 × 3 Runs" },
+        { label: "TAIL", value: "p99.99" },
+        { label: "FINDING", value: "SMI Floor" },
+      ],
+      highlights: [
+        "Automated C latency harness rebooting unattended through cumulative kernel configs under idle and loaded states.",
+        "Reports tail latency up to p99.99 while separating thermally throttled runs and flagging noisy/inconclusive knobs.",
+        "Isolates hardware System Management Interrupt (SMI) spikes dwarfing software scheduling jitter.",
+      ],
+      gallery: [
+        { src: "images/linux-latency-suite-knobs.webp", caption: "Per-knob p99.9 latency deltas across idle and loaded runs", fit: "contain" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/linux-latency-suite/main/docs/imgs/variance_vs_effect.png", caption: "Effect size vs. run-to-run reboot variance", fit: "contain" },
+      ],
+    },
+    "polytopia-engine": {
+      code: "MOD-08",
+      displayTitle: "Polytopia Engine",
+      category: "C++ · AI / MCTS",
+      tags: ["C++20", "MCTS / PUCT", "Self-Play", "4X Simulator"],
+      metrics: [
+        { label: "LANGUAGE", value: "C++20" },
+        { label: "SEARCH", value: "PUCT / MCTS" },
+        { label: "STATUS", value: "In Progress" },
+      ],
+      highlights: [
+        "Fast bit-exact C++20 strategy simulator verified against published Tribes paper rulesets.",
+        "Action-level Monte Carlo tree search (PUCT) beating RHEA baselines with Wilson 95% confidence bounds.",
+        "Designed to feed policy/value self-play neural training aimed at beating strong human players.",
+      ],
+      gallery: [
+        { src: "images/polytopia-engine.webp", caption: "PUCT agent (Xin Xi) match replay beating RHEA baseline" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/polytopia-engine/main/docs/media/2026-11-13-p3-headline-tuned.png", caption: "Tuned PUCT win rate against each baseline agent", fit: "contain" },
+      ],
+    },
+    "serdes-lab": {
+      code: "MOD-09",
+      displayTitle: "200G SerDes Lab",
+      category: "FPGA · SERDES",
+      tags: ["SystemVerilog", "PAM4 802.3dj", "KP4 FEC", "Arty A7"],
+      metrics: [
+        { label: "LINE RATE", value: "200 Gb/s" },
+        { label: "BAUD", value: "106.25 GBd" },
+        { label: "FEC", value: "KP4 RS544" },
+      ],
+      highlights: [
+        "Bit-true FPGA digital receiver emulator for 200 Gb/s-per-lane IEEE 802.3dj PAM4 backplane channels.",
+        "Runs real channel pulse responses through equalization and KP4 RS(544,514) FEC decoding on Artix-7.",
+        "Measures rare post-FEC codeword error rates near 10⁻¹² and burst distributions far faster than software sim.",
+      ],
+      gallery: [
+        { src: "images/serdes-lab.webp", caption: "Hardware noise histogram across 7.2e12 samples", fit: "contain" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/serdes-lab/main/docs/media/2026-11-05_phase-a_model-ber-waterfall.png", caption: "Channel BER waterfall curve vs. golden model", fit: "contain" },
+      ],
+    },
+    "fpga-rs-core": {
+      code: "MOD-10",
+      displayTitle: "Reed-Solomon Core",
+      category: "RTL IP · FEC",
+      tags: ["SystemVerilog", "CCSDS RS(255,223)", "KP4 RS(544,514)", "1 sym/clk"],
+      metrics: [
+        { label: "CCSDS", value: "RS(255,223)" },
+        { label: "IEEE KP4", value: "RS(544,514)" },
+        { label: "THROUGHPUT", value: "1 sym/clk" },
+      ],
+      highlights: [
+        "Parameterized SystemVerilog Reed-Solomon decoder supporting both GF(2⁸) CCSDS and GF(2¹⁰) 802.3 KP4 codes.",
+        "Streams one symbol per clock cycle for continuous satellite and high-speed SerDes pipelines.",
+        "Released at tag rs-core-v1.0 and reused across both Meteor-M and SerDes Lab.",
+      ],
+      schematicType: "rs",
+      gallery: [
+        { schematicType: "rs", caption: "Parameterized GF(2^m) Reed-Solomon syndrome → Chien → Forney pipeline" },
+      ],
+    },
+    "fpga-eth-core": {
+      code: "MOD-11",
+      displayTitle: "FPGA Ethernet Core",
+      category: "RTL IP · NET",
+      tags: ["SystemVerilog", "10/100 MAC", "UDP Stack", "MII"],
+      metrics: [
+        { label: "PHY", value: "10/100 MII" },
+        { label: "STACK", value: "MAC + UDP" },
+        { label: "CONSUMERS", value: "3 Projects" },
+      ],
+      highlights: [
+        "Payload-agnostic 10/100 Ethernet MAC and UDP stack for Xilinx 7-series FPGAs.",
+        "Bridges MII PHY nibbles straight into clean AXI-Stream UDP payloads in your design clock domain.",
+        "Shared as a versioned git submodule across ITCH Order Book, Meteor-M Receiver, and SerDes Lab.",
+      ],
+      schematicType: "eth",
+      gallery: [
+        { schematicType: "eth", caption: "MII PHY nibble interface → MAC RX/TX → UDP framing datapath" },
+      ],
+    },
+    "tb-common": {
+      code: "MOD-12",
+      displayTitle: "tb-common",
+      category: "VERIFICATION",
+      tags: ["Python", "cocotb", "AXI4-Stream", "Scoreboard"],
+      metrics: [
+        { label: "FRAMEWORK", value: "cocotb" },
+        { label: "BUS", value: "AXI-Stream" },
+        { label: "RELEASE", value: "v0.1" },
+      ],
+      highlights: [
+        "Reusable cocotb verification toolkit shared across multiple FPGA hardware repositories.",
+        "Includes AXI4-Stream driver, monitor, and sink with randomized backpressure injection.",
+        "In-order scoreboard reports exact first-mismatch diagnostics with reproducible logged RNG seeds.",
+      ],
+      schematicType: "tb",
+      gallery: [
+        { schematicType: "tb", caption: "AXI4-Stream cocotb driver, monitor, scoreboard & seeded RNG loop" },
+      ],
+    },
+  };
+
+  function getProjectDetail(project) {
+    const key = project && (project.repo || project.name);
+    if (key && PROJECT_DETAILS[key]) return PROJECT_DETAILS[key];
+    return {
+      code: "MOD-XX",
+      displayTitle: (project && project.name) || "Project",
+      category: "HARDWARE · SW",
+      tags: ["Project"],
+      metrics: [{ label: "TYPE", value: "Build" }],
+      highlights: [project && project.description ? project.description : "Engineering project."],
+      gallery: project && project.image ? [{ src: project.image, caption: project.name }] : [],
+    };
+  }
+
+  function schematicSvg(type) {
+    if (type === "rs") {
+      return (
+        `<svg class="schematic-svg" viewBox="0 0 420 220" role="img" aria-label="Reed-Solomon decoder pipeline schematic">` +
+          `<defs>` +
+            `<linearGradient id="sg-rs" x1="0" y1="0" x2="1" y2="1">` +
+              `<stop offset="0%" stop-color="#3ddc97" stop-opacity="0.28"/>` +
+              `<stop offset="100%" stop-color="#0b1815" stop-opacity="0.05"/>` +
+            `</linearGradient>` +
+          `</defs>` +
+          `<path class="sch-wire" d="M 18 110 H 62 M 136 110 H 168 M 248 110 H 280 M 360 110 H 404"/>` +
+          `<path class="sch-wire-dim" d="M 38 110 V 52 H 320 V 82 M 38 110 V 170 H 396"/>` +
+          `<rect class="sch-box" x="62" y="82" width="74" height="56" rx="6" fill="url(#sg-rs)"/>` +
+          `<rect class="sch-box" x="168" y="82" width="80" height="56" rx="6" fill="url(#sg-rs)"/>` +
+          `<rect class="sch-box" x="280" y="82" width="80" height="56" rx="6" fill="url(#sg-rs)"/>` +
+          `<text class="sch-lbl" x="99" y="106">SYND</text><text class="sch-sub" x="99" y="122">GF(2^m)</text>` +
+          `<text class="sch-lbl" x="208" y="106">BM / KES</text><text class="sch-sub" x="208" y="122">t = 15/16</text>` +
+          `<text class="sch-lbl" x="320" y="106">CHIEN</text><text class="sch-sub" x="320" y="122">FORNEY</text>` +
+          `<circle class="sch-dot" cx="38" cy="110" r="3.5"/><circle class="sch-dot" cx="404" cy="110" r="3.5"/>` +
+          `<text class="sch-cap" x="210" y="34">RS(255,223) · RS(544,514) · 1 SYM / CLK</text>` +
+          `<text class="sch-cap" x="210" y="196">CCSDS 131.0-B  //  IEEE 802.3 KP4 FEC</text>` +
+        `</svg>`
+      );
+    }
+    if (type === "eth") {
+      return (
+        `<svg class="schematic-svg" viewBox="0 0 420 220" role="img" aria-label="Ethernet MAC and UDP stack schematic">` +
+          `<defs>` +
+            `<linearGradient id="sg-eth" x1="0" y1="0" x2="1" y2="1">` +
+              `<stop offset="0%" stop-color="#3ddc97" stop-opacity="0.26"/>` +
+              `<stop offset="100%" stop-color="#0b1815" stop-opacity="0.05"/>` +
+            `</linearGradient>` +
+          `</defs>` +
+          `<path class="sch-wire" d="M 18 82 H 68 M 148 82 H 184 M 264 82 H 300 M 370 82 H 404"/>` +
+          `<path class="sch-wire" d="M 404 142 H 370 M 300 142 H 264 M 184 142 H 148 M 68 142 H 18"/>` +
+          `<rect class="sch-box" x="68" y="54" width="80" height="114" rx="6" fill="url(#sg-eth)"/>` +
+          `<rect class="sch-box" x="184" y="54" width="80" height="114" rx="6" fill="url(#sg-eth)"/>` +
+          `<rect class="sch-box" x="300" y="54" width="70" height="114" rx="6" fill="url(#sg-eth)"/>` +
+          `<text class="sch-lbl" x="108" y="106">MII</text><text class="sch-sub" x="108" y="124">PHY 4b</text>` +
+          `<text class="sch-lbl" x="224" y="106">MAC</text><text class="sch-sub" x="224" y="124">CRC32</text>` +
+          `<text class="sch-lbl" x="335" y="106">UDP</text><text class="sch-sub" x="335" y="124">AXIS</text>` +
+          `<circle class="sch-dot" cx="18" cy="82" r="3.2"/><circle class="sch-dot" cx="404" cy="142" r="3.2"/>` +
+          `<text class="sch-cap" x="210" y="34">10/100 ETHERNET MAC + UDP CORE</text>` +
+          `<text class="sch-cap" x="210" y="196">SHARED SUBMODULE · 3 FPGA SYSTEMS</text>` +
+        `</svg>`
+      );
+    }
+    return (
+      `<svg class="schematic-svg" viewBox="0 0 420 220" role="img" aria-label="cocotb AXI-Stream testbench schematic">` +
+        `<defs>` +
+          `<linearGradient id="sg-tb" x1="0" y1="0" x2="1" y2="1">` +
+            `<stop offset="0%" stop-color="#3ddc97" stop-opacity="0.26"/>` +
+            `<stop offset="100%" stop-color="#0b1815" stop-opacity="0.05"/>` +
+          `</linearGradient>` +
+        `</defs>` +
+        `<path class="sch-wire" d="M 118 82 H 164 M 256 82 H 302 M 76 110 V 162 H 164 M 344 110 V 162 H 256"/>` +
+        `<rect class="sch-box" x="34" y="54" width="84" height="56" rx="6" fill="url(#sg-tb)"/>` +
+        `<rect class="sch-box" x="164" y="54" width="92" height="56" rx="6" fill="url(#sg-tb)"/>` +
+        `<rect class="sch-box" x="302" y="54" width="84" height="56" rx="6" fill="url(#sg-tb)"/>` +
+        `<rect class="sch-box" x="164" y="138" width="92" height="44" rx="6" fill="url(#sg-tb)"/>` +
+        `<text class="sch-lbl" x="76" y="79">DRIVER</text><text class="sch-sub" x="76" y="95">AXI-S</text>` +
+        `<text class="sch-lbl" x="210" y="79">DUT</text><text class="sch-sub" x="210" y="95">RTL</text>` +
+        `<text class="sch-lbl" x="344" y="79">SINK</text><text class="sch-sub" x="344" y="95">BP/MON</text>` +
+        `<text class="sch-lbl" x="210" y="164">SCOREBOARD</text>` +
+        `<circle class="sch-dot" cx="164" cy="82" r="3.2"/><circle class="sch-dot" cx="302" cy="82" r="3.2"/>` +
+        `<text class="sch-cap" x="210" y="34">COCOTB · TVALID / TREADY BACKPRESSURE</text>` +
+        `<text class="sch-cap" x="210" y="204">SEEDED RNG · FIRST-MISMATCH DIFF</text>` +
+      `</svg>`
+    );
+  }
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { PROJECT_DETAILS, SLIDE_DIRS, pickSlideDirection, getProjectDetail };
+  }
+  if (typeof document === "undefined") {
+    return;
+  }
+
+  let modalEls = null;
+  let lastSlideDir = null;
+  let closeTimer = null;
+  let lastTriggerEl = null;
+
+  function ensureModal() {
+    if (modalEls) return modalEls;
+
+    const backdrop = document.createElement("div");
+    backdrop.className = "pm-backdrop";
+    backdrop.id = "projectModalBackdrop";
+    backdrop.setAttribute("aria-hidden", "true");
+    backdrop.innerHTML =
+      `<div class="pm-shell" id="projectModalShell" role="dialog" aria-modal="true" aria-labelledby="pmTitle" data-dir="left">` +
+        `<div class="pm-head">` +
+          `<div class="pm-head-left">` +
+            `<span class="pm-led" aria-hidden="true"></span>` +
+            `<span class="pm-code mono" id="pmCode">MOD-01</span>` +
+            `<span class="pm-sep" aria-hidden="true">//</span>` +
+            `<span class="pm-cat mono" id="pmCat">FPGA</span>` +
+          `</div>` +
+          `<div class="pm-head-right">` +
+            `<span class="pm-vector mono" id="pmVector">VECTOR ← LEFT</span>` +
+            `<button type="button" class="pm-close mono" id="pmClose" aria-label="Close project modal">ESC ×</button>` +
+          `</div>` +
+        `</div>` +
+        `<div class="pm-scroll">` +
+          `<div class="pm-hero">` +
+            `<h2 class="pm-title" id="pmTitle"></h2>` +
+            `<div class="pm-tags mono" id="pmTags"></div>` +
+          `</div>` +
+          `<div class="pm-viewer" id="pmViewer"></div>` +
+          `<p class="pm-caption mono" id="pmCaption"></p>` +
+          `<div class="pm-thumbs" id="pmThumbs"></div>` +
+          `<div class="pm-metrics" id="pmMetrics"></div>` +
+          `<p class="pm-desc" id="pmDesc"></p>` +
+          `<ul class="pm-highlights" id="pmHighlights"></ul>` +
+        `</div>` +
+        `<div class="pm-foot" id="pmFoot"></div>` +
+      `</div>`;
+
+    document.body.appendChild(backdrop);
+
+    const shell = backdrop.querySelector("#projectModalShell");
+    const closeBtn = backdrop.querySelector("#pmClose");
+
+    closeBtn.addEventListener("click", closeProjectModal);
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeProjectModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && backdrop.classList.contains("is-visible")) {
+        closeProjectModal();
+      }
+    });
+
+    modalEls = {
+      backdrop,
+      shell,
+      closeBtn,
+      code: backdrop.querySelector("#pmCode"),
+      cat: backdrop.querySelector("#pmCat"),
+      vector: backdrop.querySelector("#pmVector"),
+      title: backdrop.querySelector("#pmTitle"),
+      tags: backdrop.querySelector("#pmTags"),
+      viewer: backdrop.querySelector("#pmViewer"),
+      caption: backdrop.querySelector("#pmCaption"),
+      thumbs: backdrop.querySelector("#pmThumbs"),
+      metrics: backdrop.querySelector("#pmMetrics"),
+      desc: backdrop.querySelector("#pmDesc"),
+      highlights: backdrop.querySelector("#pmHighlights"),
+      foot: backdrop.querySelector("#pmFoot"),
+    };
+    return modalEls;
+  }
+
+  function renderGalleryItem(els, item, projectName) {
+    els.viewer.innerHTML = "";
+    if (item.schematicType) {
+      els.viewer.innerHTML = schematicSvg(item.schematicType);
+    } else if (item.src) {
+      const img = document.createElement("img");
+      img.src = item.src;
+      img.alt = item.caption || projectName;
+      if (item.fit) img.style.objectFit = item.fit;
+      els.viewer.appendChild(img);
+    }
+    els.caption.textContent = item.caption || "";
+    els.caption.style.display = item.caption ? "" : "none";
+  }
+
+  function openProjectModal(idx) {
+    if (typeof PROJECTS === "undefined" || !PROJECTS[idx]) return;
+    const p = PROJECTS[idx];
+    const d = getProjectDetail(p);
+    const els = ensureModal();
+
+    if (closeTimer) {
+      clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+
+    lastTriggerEl = document.activeElement;
+    const dir = pickSlideDirection(lastSlideDir);
+    lastSlideDir = dir;
+
+    els.code.textContent = d.code;
+    els.cat.textContent = d.category;
+    els.vector.textContent = `VECTOR ${DIR_LABELS[dir]}`;
+    els.title.textContent = d.displayTitle;
+
+    els.tags.innerHTML = "";
+    for (const t of d.tags) {
+      const chip = document.createElement("span");
+      chip.className = "pm-tag";
+      chip.textContent = t;
+      els.tags.appendChild(chip);
+    }
+
+    const gallery = d.gallery && d.gallery.length
+      ? d.gallery
+      : (p.image ? [{ src: p.image, caption: p.name }] : []);
+
+    els.thumbs.innerHTML = "";
+    if (gallery.length > 0) {
+      renderGalleryItem(els, gallery[0], p.name);
+      if (gallery.length > 1) {
+        els.thumbs.style.display = "flex";
+        gallery.forEach((item, gi) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "pm-thumb" + (gi === 0 ? " is-active" : "");
+          btn.setAttribute("aria-label", `View image ${gi + 1}: ${item.caption || p.name}`);
+          if (item.src) {
+            const im = document.createElement("img");
+            im.src = item.src;
+            im.alt = "";
+            btn.appendChild(im);
+          }
+          btn.addEventListener("click", () => {
+            renderGalleryItem(els, item, p.name);
+            for (const b of els.thumbs.querySelectorAll(".pm-thumb")) b.classList.remove("is-active");
+            btn.classList.add("is-active");
+            window.PortfolioAudio?.playSwitch(true);
+          });
+          els.thumbs.appendChild(btn);
+        });
+      } else {
+        els.thumbs.style.display = "none";
+      }
+    }
+
+    els.metrics.innerHTML = "";
+    for (const m of d.metrics) {
+      const tile = document.createElement("div");
+      tile.className = "pm-metric";
+      tile.innerHTML = `<span class="pm-m-lbl mono"></span><span class="pm-m-val mono"></span>`;
+      tile.querySelector(".pm-m-lbl").textContent = m.label;
+      tile.querySelector(".pm-m-val").textContent = m.value;
+      els.metrics.appendChild(tile);
+    }
+
+    els.desc.textContent = p.description || "";
+    els.highlights.innerHTML = "";
+    for (const h of d.highlights) {
+      const li = document.createElement("li");
+      li.textContent = h;
+      els.highlights.appendChild(li);
+    }
+
+    els.foot.innerHTML = "";
+    const primaryUrl = p.link || `https://github.com/RodeanAzari/${p.repo}`;
+    const primaryBtn = document.createElement("a");
+    primaryBtn.className = "pm-cta pm-cta-primary mono";
+    primaryBtn.href = primaryUrl;
+    primaryBtn.target = "_blank";
+    primaryBtn.rel = "noopener";
+    primaryBtn.textContent = p.link ? "Visit Site ↗" : "Open GitHub Repo ↗";
+    els.foot.appendChild(primaryBtn);
+
+    if (p.website) {
+      const secBtn = document.createElement("a");
+      secBtn.className = "pm-cta pm-cta-secondary mono";
+      secBtn.href = p.website;
+      secBtn.target = "_blank";
+      secBtn.rel = "noopener";
+      secBtn.textContent = "Live Demo ↗";
+      els.foot.appendChild(secBtn);
+    }
+
+    // Set off-screen origin direction BEFORE activating transition
+    els.backdrop.classList.remove("is-open");
+    els.shell.setAttribute("data-dir", dir);
+    els.backdrop.classList.add("is-visible");
+    els.backdrop.setAttribute("aria-hidden", "false");
+    void els.shell.offsetWidth;
+
+    requestAnimationFrame(() => {
+      els.backdrop.classList.add("is-open");
+      els.closeBtn.focus({ preventScroll: true });
+    });
+
+    window.PortfolioAudio?.playHeroDock();
+  }
+
+  function closeProjectModal() {
+    if (!modalEls || !modalEls.backdrop.classList.contains("is-visible")) return;
+    modalEls.backdrop.classList.remove("is-open");
+    modalEls.backdrop.setAttribute("aria-hidden", "true");
+    window.PortfolioAudio?.playSwitch(false);
+    closeTimer = setTimeout(() => {
+      modalEls.backdrop.classList.remove("is-visible");
+      if (lastTriggerEl && typeof lastTriggerEl.focus === "function") {
+        lastTriggerEl.focus({ preventScroll: true });
+      }
+      closeTimer = null;
+    }, 340);
+  }
+
+  function renderFlashyProjects(container) {
+    if (!container || typeof PROJECTS === "undefined") return;
+    container.innerHTML = "";
+
+    PROJECTS.forEach((p, idx) => {
+      const d = getProjectDetail(p);
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "card";
+      card.setAttribute("data-project-idx", String(idx));
+      card.setAttribute("aria-label", `Inspect ${d.displayTitle}`);
+
+      const media = document.createElement("div");
+      media.className = "card-media";
+
+      const imgItems = (d.gallery || []).filter((g) => g.src);
+      if (imgItems.length >= 2) {
+        const dual = document.createElement("div");
+        dual.className = "card-media-dual";
+        const im1 = document.createElement("img");
+        im1.src = imgItems[0].src;
+        im1.alt = p.name;
+        im1.loading = "lazy";
+        if (imgItems[0].fit) im1.style.objectFit = imgItems[0].fit;
+
+        const im2 = document.createElement("img");
+        im2.src = imgItems[1].src;
+        im2.alt = "";
+        im2.loading = "lazy";
+        if (imgItems[1].fit) im2.style.objectFit = imgItems[1].fit;
+        im2.addEventListener("error", () => {
+          im2.remove();
+          dual.classList.add("is-fallback");
+        });
+
+        dual.append(im1, im2);
+        media.appendChild(dual);
+      } else if (imgItems.length === 1) {
+        const single = document.createElement("div");
+        single.className = "card-media-single";
+        const im = document.createElement("img");
+        im.src = imgItems[0].src;
+        im.alt = p.name;
+        im.loading = "lazy";
+        if (imgItems[0].fit) im.style.objectFit = imgItems[0].fit;
+        single.appendChild(im);
+        media.appendChild(single);
+      } else {
+        const sch = document.createElement("div");
+        sch.className = "card-media-schematic";
+        sch.innerHTML = schematicSvg(d.schematicType || "tb");
+        media.appendChild(sch);
+      }
+
+      // Corner HUD badges
+      const codePill = document.createElement("span");
+      codePill.className = "card-code mono";
+      codePill.textContent = d.code;
+      media.appendChild(codePill);
+
+      if (p.inProgress) {
+        const wip = document.createElement("span");
+        wip.className = "card-badge card-badge-wip mono";
+        wip.textContent = "WIP";
+        media.appendChild(wip);
+      } else if (p.website) {
+        const live = document.createElement("span");
+        live.className = "card-badge card-badge-live mono";
+        live.textContent = "LIVE";
+        media.appendChild(live);
+      }
+
+      // Flashy nameplate — ZERO description text!
+      const plate = document.createElement("div");
+      plate.className = "card-plate";
+
+      const title = document.createElement("h3");
+      title.className = "card-title";
+      title.textContent = d.displayTitle;
+
+      const foot = document.createElement("div");
+      foot.className = "card-foot mono";
+      foot.innerHTML =
+        `<span class="card-cat">${d.category}</span>` +
+        `<span class="card-open">INSPECT ↗</span>`;
+
+      plate.append(title, foot);
+      card.append(media, plate);
+
+      card.addEventListener("click", () => openProjectModal(idx));
+      container.appendChild(card);
+    });
+  }
+
+  window.renderFlashyProjects = renderFlashyProjects;
+  window.openProjectModal = openProjectModal;
+  window.closeProjectModal = closeProjectModal;
+})();

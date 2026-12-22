@@ -8,6 +8,12 @@ const vm = require("node:vm");
 
 const ROOT = path.resolve(__dirname, "..");
 const {
+  PROJECT_DETAILS,
+  SLIDE_DIRS,
+  pickSlideDirection,
+  getProjectDetail,
+} = require(path.join(ROOT, "project-showcase.js"));
+const {
   evaluateCircuit,
   SWITCH_NAMES,
   verticalCols,
@@ -242,6 +248,8 @@ describe("portfolio data and index.html wiring", () => {
       'id="audioToggle"',
       'id="audioNext"',
       'src="projects.js',
+      'src="project-showcase.js',
+      'renderFlashyProjects(projectsEl)',
       'src="audio-fx.js',
       'src="margin-game.js',
       'src="bg-circuit.js',
@@ -329,5 +337,33 @@ describe("audio-fx.js helpers and assets", () => {
     const attrText = fs.readFileSync(attrPath, "utf8");
     assert.ok(attrText.includes("Cyber Intrusion"), "ATTRIBUTION.txt missing Cyber Intrusion");
     assert.ok(attrText.includes("Tron"), "ATTRIBUTION.txt missing Tron SFX note");
+  });
+});
+
+describe("project-showcase.js flashy cards and techno modal", () => {
+  it("picks valid slide directions from all 4 sides without repeating the last side", () => {
+    assert.deepEqual(SLIDE_DIRS, ["left", "right", "top", "bottom"]);
+    for (const prev of SLIDE_DIRS) {
+      for (const r of [0, 0.34, 0.67, 0.99]) {
+        const picked = pickSlideDirection(prev, () => r);
+        assert.ok(SLIDE_DIRS.includes(picked), `invalid dir ${picked}`);
+        assert.notEqual(picked, prev, `must not repeat ${prev}`);
+      }
+    }
+  });
+
+  it("provides verified detail metadata for all 12 projects", () => {
+    const code = fs.readFileSync(path.join(ROOT, "projects.js"), "utf8");
+    const projects = vm.runInNewContext(`${code}\nPROJECTS;`);
+    assert.equal(Object.keys(PROJECT_DETAILS).length, 12);
+    for (const p of projects) {
+      const d = getProjectDetail(p);
+      assert.ok(d.code && d.code.startsWith("MOD-"), `bad code for ${p.name}`);
+      assert.ok(d.displayTitle && d.displayTitle.length > 0);
+      assert.ok(d.category && d.category.length > 0);
+      assert.ok(Array.isArray(d.tags) && d.tags.length >= 2, `need >=2 tags for ${p.name}`);
+      assert.ok(Array.isArray(d.metrics) && d.metrics.length >= 2, `need >=2 metrics for ${p.name}`);
+      assert.ok(Array.isArray(d.highlights) && d.highlights.length >= 2, `need >=2 highlights for ${p.name}`);
+    }
   });
 });
