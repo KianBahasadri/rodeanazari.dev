@@ -202,6 +202,8 @@ describe("margin-game.js circuit logic", () => {
     assert.ok(html.includes('<meta name="referrer" content="strict-origin-when-cross-origin">'));
     assert.ok(mgSrc.includes('referrerpolicy="strict-origin-when-cross-origin"'));
     assert.ok(mgSrc.includes("https://www.youtube.com/embed/"));
+    assert.ok(mgSrc.includes('SECRET_VIDEO_ID = "F0kcAPXiIhw"'), "secret video must use F0kcAPXiIhw");
+    assert.ok(!mgSrc.includes("dQw4w9WgXcQ"), "old Rickroll ID must be removed");
     assert.ok(!mgSrc.includes("mg-modal-foot"), "secret video modal footer must be removed");
     assert.ok(!mgSrc.includes("Signal reached the output."), "secret video modal footer copy must be removed");
   });

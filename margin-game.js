@@ -10,7 +10,7 @@
 (function () {
   "use strict";
 
-  const SECRET_VIDEO_ID = "dQw4w9WgXcQ";
+  const SECRET_VIDEO_ID = "F0kcAPXiIhw";
   const SECRET_EMBED_URL = `https://www.youtube.com/embed/${SECRET_VIDEO_ID}?autoplay=1&rel=0&playsinline=1`;
 
   const SWITCH_NAMES = [
