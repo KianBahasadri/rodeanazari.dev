@@ -1,5 +1,5 @@
 // Clean dual-image project cards (no MOD codes, no INSPECT clutter, no descriptions)
-// + smooth wide 2-column techno pop-up on hover (with intent delay) or click.
+// + large floating preview tooltip on hover + wide 2-column techno modal on click only.
 // Keeps upstream projects.js completely untouched.
 //
 // Exports pure helpers when loaded in Node for characterization tests.
@@ -7,8 +7,8 @@
 (function () {
   "use strict";
 
-  const HOVER_OPEN_DELAY_MS = 260;
-  const HOVER_LEAVE_DELAY_MS = 240;
+  const HOVER_TOOLTIP_DELAY_MS = 160;
+  const TOOLTIP_HIDE_DELAY_MS = 90;
 
   // Verified project telemetry & dual-image galleries curated from Rodean's repos/READMEs.
   const PROJECT_DETAILS = {
@@ -327,12 +327,50 @@
     );
   }
 
+  function clampNum(v, min, max) {
+    return Math.min(Math.max(v, min), max);
+  }
+
+  function computeTooltipPosition(cardRect, tipSize, viewport, gap = 12, margin = 12) {
+    const cardCenterX = cardRect.left + cardRect.width / 2;
+    const maxLeft = Math.max(margin, viewport.width - tipSize.width - margin);
+    const left = clampNum(cardCenterX - tipSize.width / 2, margin, maxLeft);
+
+    const spaceAbove = cardRect.top - gap - margin;
+    const spaceBelow = viewport.height - cardRect.bottom - gap - margin;
+    let place;
+    let top;
+
+    if (spaceAbove >= tipSize.height) {
+      place = "top";
+      top = cardRect.top - gap - tipSize.height;
+    } else if (spaceBelow >= tipSize.height) {
+      place = "bottom";
+      top = cardRect.bottom + gap;
+    } else if (spaceAbove >= spaceBelow) {
+      place = "top";
+      top = clampNum(cardRect.top - gap - tipSize.height, margin, Math.max(margin, viewport.height - tipSize.height - margin));
+    } else {
+      place = "bottom";
+      top = clampNum(cardRect.bottom + gap, margin, Math.max(margin, viewport.height - tipSize.height - margin));
+    }
+
+    const arrowX = clampNum(cardCenterX - left, 22, Math.max(22, tipSize.width - 22));
+    return {
+      left: Math.round(left),
+      top: Math.round(top),
+      place,
+      arrowX: Math.round(arrowX),
+    };
+  }
+
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
       PROJECT_DETAILS,
-      HOVER_OPEN_DELAY_MS,
-      HOVER_LEAVE_DELAY_MS,
+      HOVER_TOOLTIP_DELAY_MS,
+      TOOLTIP_HIDE_DELAY_MS,
       getProjectDetail,
+      computeTooltipPosition,
     };
   }
   if (typeof document === "undefined") {
@@ -340,25 +378,168 @@
   }
 
   let modalEls = null;
+  let tooltipEls = null;
   let closeTimer = null;
-  let hoverOpenTimer = null;
-  let leaveTimer = null;
-  let openedViaHover = false;
-  let enteredShell = false;
-  let openAnchor = null;
+  let tipShowTimer = null;
+  let tipHideTimer = null;
+  let tipFadeTimer = null;
   let lastTriggerEl = null;
 
-  function clearHoverOpenTimer() {
-    if (hoverOpenTimer) {
-      clearTimeout(hoverOpenTimer);
-      hoverOpenTimer = null;
+  function clearTipShowTimer() {
+    if (tipShowTimer) {
+      clearTimeout(tipShowTimer);
+      tipShowTimer = null;
     }
   }
 
-  function clearLeaveTimer() {
-    if (leaveTimer) {
-      clearTimeout(leaveTimer);
-      leaveTimer = null;
+  function clearTipHideTimer() {
+    if (tipHideTimer) {
+      clearTimeout(tipHideTimer);
+      tipHideTimer = null;
+    }
+  }
+
+  function clearTipFadeTimer() {
+    if (tipFadeTimer) {
+      clearTimeout(tipFadeTimer);
+      tipFadeTimer = null;
+    }
+  }
+
+  function ensureTooltip() {
+    if (tooltipEls) return tooltipEls;
+
+    const tip = document.createElement("div");
+    tip.className = "pt-tip";
+    tip.id = "projectTooltip";
+    tip.setAttribute("role", "tooltip");
+    tip.setAttribute("aria-hidden", "true");
+    tip.setAttribute("data-place", "top");
+    tip.innerHTML =
+      `<div class="pt-gallery cols-1" id="ptGallery"></div>` +
+      `<div class="pt-head">` +
+        `<h3 class="pt-title" id="ptTitle"></h3>` +
+        `<span class="pt-cat mono" id="ptCat"></span>` +
+      `</div>` +
+      `<p class="pt-desc" id="ptDesc"></p>` +
+      `<div class="pt-meta">` +
+        `<div class="pt-pills" id="ptPills"></div>` +
+        `<span class="pt-hint mono">Click to open ↗</span>` +
+      `</div>` +
+      `<span class="pt-arrow" aria-hidden="true"></span>`;
+
+    document.body.appendChild(tip);
+
+    window.addEventListener("scroll", () => hideProjectTooltip(true), { passive: true });
+    window.addEventListener("resize", () => hideProjectTooltip(true), { passive: true });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") hideProjectTooltip(true);
+    });
+
+    tooltipEls = {
+      tip,
+      gallery: tip.querySelector("#ptGallery"),
+      title: tip.querySelector("#ptTitle"),
+      cat: tip.querySelector("#ptCat"),
+      desc: tip.querySelector("#ptDesc"),
+      pills: tip.querySelector("#ptPills"),
+    };
+    return tooltipEls;
+  }
+
+  function showProjectTooltip(idx, cardEl) {
+    if (typeof PROJECTS === "undefined" || !PROJECTS[idx] || !cardEl) return;
+    if (document.documentElement.classList.contains("intro-active")) return;
+    if (modalEls && modalEls.backdrop.classList.contains("is-visible")) return;
+
+    const p = PROJECTS[idx];
+    const d = getProjectDetail(p);
+    const els = ensureTooltip();
+    const wasOpen = els.tip.classList.contains("is-open");
+
+    clearTipHideTimer();
+    clearTipFadeTimer();
+
+    const rawGallery = d.gallery && d.gallery.length
+      ? d.gallery
+      : (p.image ? [{ src: p.image, caption: p.name }] : []);
+    const shots = rawGallery.slice(0, 3);
+
+    els.gallery.className = `pt-gallery cols-${Math.max(1, Math.min(3, shots.length))}`;
+    els.gallery.innerHTML = "";
+    for (const item of shots) {
+      const box = document.createElement("div");
+      box.className = "pt-shot";
+      if (item.schematicType) {
+        box.innerHTML = schematicSvg(item.schematicType);
+      } else if (item.src) {
+        const img = document.createElement("img");
+        img.src = item.src;
+        img.alt = item.caption || p.name;
+        if (item.fit) img.style.objectFit = item.fit;
+        box.appendChild(img);
+      }
+      els.gallery.appendChild(box);
+    }
+    els.gallery.style.display = shots.length ? "grid" : "none";
+
+    els.title.textContent = d.displayTitle;
+    els.cat.textContent = d.category;
+    els.desc.textContent = p.description || "";
+
+    els.pills.innerHTML = "";
+    for (const m of (d.metrics || []).slice(0, 3)) {
+      const pill = document.createElement("span");
+      pill.className = "pt-pill mono";
+      pill.textContent = `${m.label}: ${m.value}`;
+      els.pills.appendChild(pill);
+    }
+
+    if (!wasOpen) {
+      els.tip.classList.remove("is-open");
+    }
+    els.tip.classList.add("is-visible");
+    els.tip.setAttribute("aria-hidden", "false");
+
+    const cardRect = cardEl.getBoundingClientRect();
+    const tipSize = {
+      width: els.tip.offsetWidth || 440,
+      height: els.tip.offsetHeight || 220,
+    };
+    const viewport = {
+      width: document.documentElement.clientWidth || window.innerWidth,
+      height: document.documentElement.clientHeight || window.innerHeight,
+    };
+    const pos = computeTooltipPosition(cardRect, tipSize, viewport);
+
+    els.tip.style.left = `${pos.left}px`;
+    els.tip.style.top = `${pos.top}px`;
+    els.tip.setAttribute("data-place", pos.place);
+    els.tip.style.setProperty("--pt-arrow-x", `${pos.arrowX}px`);
+
+    if (!wasOpen) {
+      void els.tip.offsetWidth;
+      requestAnimationFrame(() => {
+        els.tip.classList.add("is-open");
+      });
+    }
+  }
+
+  function hideProjectTooltip(immediate) {
+    clearTipShowTimer();
+    clearTipHideTimer();
+    clearTipFadeTimer();
+    if (!tooltipEls || !tooltipEls.tip.classList.contains("is-visible")) return;
+
+    tooltipEls.tip.classList.remove("is-open");
+    tooltipEls.tip.setAttribute("aria-hidden", "true");
+    if (immediate) {
+      tooltipEls.tip.classList.remove("is-visible");
+    } else {
+      tipFadeTimer = setTimeout(() => {
+        tooltipEls.tip.classList.remove("is-visible");
+        tipFadeTimer = null;
+      }, 170);
     }
   }
 
@@ -399,31 +580,6 @@
 
     const shell = backdrop.querySelector("#projectModalShell");
     const closeBtn = backdrop.querySelector("#pmClose");
-
-    shell.addEventListener("mouseenter", () => {
-      enteredShell = true;
-      clearLeaveTimer();
-    });
-    shell.addEventListener("mouseleave", () => {
-      if (openedViaHover) {
-        clearLeaveTimer();
-        leaveTimer = setTimeout(() => {
-          closeProjectModal();
-        }, HOVER_LEAVE_DELAY_MS);
-      }
-    });
-    shell.addEventListener("click", () => {
-      // Interacting inside pins the pop-up comfortably open
-      openedViaHover = false;
-      clearLeaveTimer();
-    });
-
-    backdrop.addEventListener("mousemove", (e) => {
-      if (!openedViaHover || enteredShell || !openAnchor) return;
-      if (Math.hypot(e.clientX - openAnchor.x, e.clientY - openAnchor.y) > 96) {
-        closeProjectModal();
-      }
-    });
 
     closeBtn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -471,24 +627,19 @@
     els.caption.style.display = item.caption ? "" : "none";
   }
 
-  function openProjectModal(idx, opts) {
+  function openProjectModal(idx) {
     if (typeof PROJECTS === "undefined" || !PROJECTS[idx]) return;
-    const options = opts || {};
-    const viaHover = Boolean(options.viaHover);
+    hideProjectTooltip(true);
+
     const p = PROJECTS[idx];
     const d = getProjectDetail(p);
     const els = ensureModal();
 
-    clearHoverOpenTimer();
-    clearLeaveTimer();
     if (closeTimer) {
       clearTimeout(closeTimer);
       closeTimer = null;
     }
 
-    openedViaHover = viaHover;
-    enteredShell = false;
-    openAnchor = options.anchor || null;
     lastTriggerEl = document.activeElement;
 
     els.cat.textContent = d.category;
@@ -524,8 +675,6 @@
           }
           btn.addEventListener("click", (e) => {
             e.stopPropagation();
-            openedViaHover = false;
-            clearLeaveTimer();
             renderGalleryItem(els, item, p.name);
             for (const b of els.thumbs.querySelectorAll(".pm-thumb")) b.classList.remove("is-active");
             btn.classList.add("is-active");
@@ -583,32 +732,21 @@
 
     requestAnimationFrame(() => {
       els.backdrop.classList.add("is-open");
-      if (!viaHover) {
-        els.closeBtn.focus({ preventScroll: true });
-      }
+      els.closeBtn.focus({ preventScroll: true });
     });
 
-    if (viaHover) {
-      window.PortfolioAudio?.playSectionReveal();
-    } else {
-      window.PortfolioAudio?.playHeroDock();
-    }
+    window.PortfolioAudio?.playHeroDock();
   }
 
   function closeProjectModal() {
-    clearHoverOpenTimer();
-    clearLeaveTimer();
+    hideProjectTooltip(true);
     if (!modalEls || !modalEls.backdrop.classList.contains("is-visible")) return;
-    const wasHover = openedViaHover;
-    openedViaHover = false;
-    enteredShell = false;
-    openAnchor = null;
     modalEls.backdrop.classList.remove("is-open");
     modalEls.backdrop.setAttribute("aria-hidden", "true");
     window.PortfolioAudio?.playSwitch(false);
     closeTimer = setTimeout(() => {
       modalEls.backdrop.classList.remove("is-visible");
-      if (!wasHover && lastTriggerEl && typeof lastTriggerEl.focus === "function") {
+      if (lastTriggerEl && typeof lastTriggerEl.focus === "function") {
         lastTriggerEl.focus({ preventScroll: true });
       }
       closeTimer = null;
@@ -696,26 +834,41 @@
       plate.append(title, cat);
       card.append(media, plate);
 
-      card.addEventListener("mouseenter", (e) => {
+      card.addEventListener("pointerenter", (e) => {
+        if (e.pointerType === "touch") return;
         if (document.documentElement.classList.contains("intro-active")) return;
-        clearHoverOpenTimer();
-        const anchor = { x: e.clientX, y: e.clientY };
-        hoverOpenTimer = setTimeout(() => {
-          openProjectModal(idx, { viaHover: true, anchor });
-        }, HOVER_OPEN_DELAY_MS);
+        if (modalEls && modalEls.backdrop.classList.contains("is-visible")) return;
+        clearTipHideTimer();
+        clearTipShowTimer();
+        if (tooltipEls && tooltipEls.tip.classList.contains("is-open")) {
+          showProjectTooltip(idx, card);
+        } else {
+          tipShowTimer = setTimeout(() => {
+            showProjectTooltip(idx, card);
+          }, HOVER_TOOLTIP_DELAY_MS);
+        }
       });
-      card.addEventListener("mouseleave", () => {
-        clearHoverOpenTimer();
+      card.addEventListener("pointerleave", (e) => {
+        if (e.pointerType === "touch") return;
+        clearTipShowTimer();
+        clearTipHideTimer();
+        tipHideTimer = setTimeout(() => {
+          hideProjectTooltip(false);
+        }, TOOLTIP_HIDE_DELAY_MS);
       });
       card.addEventListener("click", () => {
-        clearHoverOpenTimer();
-        openProjectModal(idx, { viaHover: false });
+        clearTipShowTimer();
+        clearTipHideTimer();
+        hideProjectTooltip(true);
+        openProjectModal(idx);
       });
       container.appendChild(card);
     });
   }
 
   window.renderFlashyProjects = renderFlashyProjects;
+  window.showProjectTooltip = showProjectTooltip;
+  window.hideProjectTooltip = hideProjectTooltip;
   window.openProjectModal = openProjectModal;
   window.closeProjectModal = closeProjectModal;
 })();

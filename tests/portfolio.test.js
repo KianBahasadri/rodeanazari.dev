@@ -9,9 +9,10 @@ const vm = require("node:vm");
 const ROOT = path.resolve(__dirname, "..");
 const {
   PROJECT_DETAILS,
-  HOVER_OPEN_DELAY_MS,
-  HOVER_LEAVE_DELAY_MS,
+  HOVER_TOOLTIP_DELAY_MS,
+  TOOLTIP_HIDE_DELAY_MS,
   getProjectDetail,
+  computeTooltipPosition,
 } = require(path.join(ROOT, "project-showcase.js"));
 const {
   evaluateCircuit,
@@ -371,10 +372,69 @@ describe("audio-fx.js helpers and assets", () => {
   });
 });
 
-describe("project-showcase.js clean cards and wide hover pop-up", () => {
-  it("exports positive hover open and leave delays", () => {
-    assert.ok(HOVER_OPEN_DELAY_MS > 0);
-    assert.ok(HOVER_LEAVE_DELAY_MS > 0);
+describe("site icon assets and index.html wiring", () => {
+  it("ships favicon.svg, favicon-32x32.png, apple-touch-icon.png, and favicon.ico linked in index.html", () => {
+    const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+    const icons = [
+      ["favicon.svg", 'href="favicon.svg'],
+      ["favicon-32x32.png", 'href="favicon-32x32.png'],
+      ["apple-touch-icon.png", 'href="apple-touch-icon.png'],
+      ["favicon.ico", 'href="favicon.ico'],
+    ];
+    for (const [file, linkToken] of icons) {
+      const fp = path.join(ROOT, file);
+      assert.ok(fs.existsSync(fp), `missing icon ${file}`);
+      assert.ok(fs.statSync(fp).size > 200, `icon unexpectedly small: ${file}`);
+      assert.ok(html.includes(linkToken), `index.html missing ${linkToken}`);
+    }
+    assert.ok(html.includes('<meta name="theme-color" content="#0b0f14">'));
+  });
+});
+
+describe("project-showcase.js clean cards, large hover tooltip, and click-only modal", () => {
+  it("exports positive tooltip show and hide delays", () => {
+    assert.ok(HOVER_TOOLTIP_DELAY_MS > 0);
+    assert.ok(TOOLTIP_HIDE_DELAY_MS > 0);
+  });
+
+  it("positions tooltip above when space exists, flips below near top, and clamps horizontally", () => {
+    const tip = { width: 460, height: 220 };
+    const vp = { width: 1440, height: 960 };
+
+    // Mid-page card: prefers above
+    const mid = computeTooltipPosition({ left: 500, top: 400, width: 300, height: 220, bottom: 620 }, tip, vp);
+    assert.equal(mid.place, "top");
+    assert.equal(mid.top, 400 - 12 - 220);
+    assert.equal(mid.left, 420);
+    assert.equal(mid.arrowX, 230);
+
+    // Near top of viewport: flips below
+    const topCard = computeTooltipPosition({ left: 500, top: 60, width: 300, height: 220, bottom: 280 }, tip, vp);
+    assert.equal(topCard.place, "bottom");
+    assert.equal(topCard.top, 280 + 12);
+
+    // Far left edge: clamps left to margin and keeps arrow inside bounds
+    const leftEdge = computeTooltipPosition({ left: 10, top: 400, width: 120, height: 220, bottom: 620 }, tip, vp);
+    assert.equal(leftEdge.left, 12);
+    assert.ok(leftEdge.arrowX >= 22 && leftEdge.arrowX <= tip.width - 22);
+
+    // Far right edge: clamps right to margin and keeps arrow inside bounds
+    const rightEdge = computeTooltipPosition({ left: 1320, top: 400, width: 110, height: 220, bottom: 620 }, tip, vp);
+    assert.equal(rightEdge.left, vp.width - tip.width - 12);
+    assert.ok(rightEdge.arrowX >= 22 && rightEdge.arrowX <= tip.width - 22);
+  });
+
+  it("keeps hover strictly bound to the tooltip and modal strictly click-only", () => {
+    const src = fs.readFileSync(path.join(ROOT, "project-showcase.js"), "utf8");
+    const enterBlock = src.match(/addEventListener\("pointerenter",[\s\S]*?\}\);/);
+    assert.ok(enterBlock, "missing pointerenter listener");
+    assert.ok(enterBlock[0].includes('e.pointerType === "touch"'), "pointerenter must skip touch taps");
+    assert.ok(!enterBlock[0].includes("openProjectModal"), "pointerenter must not open modal");
+    assert.ok(enterBlock[0].includes("showProjectTooltip"), "pointerenter must show tooltip");
+
+    const clickBlock = src.match(/addEventListener\("click", \(\) => \{[\s\S]*?openProjectModal\(idx\);/);
+    assert.ok(clickBlock, "click must open modal");
+    assert.ok(clickBlock[0].includes("hideProjectTooltip(true)"), "click must hide tooltip");
   });
 
   it("provides clean titles without MOD codes and full metadata for all 12 projects", () => {
