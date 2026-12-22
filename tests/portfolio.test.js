@@ -29,7 +29,7 @@ const {
   buildBridgeSvg,
   buildRightSvg,
 } = require(path.join(ROOT, "margin-game.js"));
-const { GRID, OFFSET, snapToGrid, gridToDoc, buildPcbPath } = require(path.join(ROOT, "bg-circuit.js"));
+const { GRID, OFFSET, MAX_TRACES, FRAME_MS, snapToGrid, gridToDoc, buildPcbPath } = require(path.join(ROOT, "bg-circuit.js"));
 const {
   ASSET_VER,
   STAGE_FREQS,
@@ -211,7 +211,7 @@ describe("margin-game.js circuit logic", () => {
     assert.ok(!mgSrc.includes("mg-modal-foot"), "secret video modal footer must be removed");
     assert.ok(!mgSrc.includes("Signal reached the output."), "secret video modal footer copy must be removed");
     assert.ok(mgSrc.includes("leg1Dur = 1500") && mgSrc.includes("feedTotal = 1850") && mgSrc.includes("easeInOutQuad"), "stage reveal animation must stay slow and smooth");
-    assert.ok(html.includes('src="margin-game.js?v=13"'), "index.html must load margin-game.js?v=13");
+    assert.ok(html.includes('src="margin-game.js?v=14"'), "index.html must load margin-game.js?v=14");
   });
 
   it("supports ?puzzle=solve query string pointing to the winning state", () => {
@@ -571,7 +571,7 @@ describe("audio-fx.js helpers and assets", () => {
 
     const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
     assert.ok(html.includes('src="audio-fx.js?v=14"'), "index.html must load audio-fx.js?v=14");
-    assert.ok(html.includes('src="bg-circuit.js?v=9"'), "index.html must load bg-circuit.js?v=9");
+    assert.ok(html.includes('src="bg-circuit.js?v=10"'), "index.html must load bg-circuit.js?v=10");
     const introBlock = html.match(/\(function runIntro\(\)[\s\S]*?\}\)\(\);/);
     assert.ok(introBlock && introBlock[0].includes("playHeroDock({ allowResume: false })"), "runIntro must pass allowResume: false to playHeroDock");
   });
@@ -814,7 +814,7 @@ describe("project-showcase.js clean cards, large hover tooltip, and click-only m
     assert.ok(htmlBodyBlock && htmlBodyBlock[0].includes("scrollbar-width: none"), "html, body must set scrollbar-width: none");
     assert.ok(html.includes("html::-webkit-scrollbar") && html.includes("body::-webkit-scrollbar"), "must hide webkit page scrollbar");
     assert.ok(html.includes(".pm-body::-webkit-scrollbar") && html.includes(".pm-thumbs::-webkit-scrollbar"), "must hide webkit modal scrollbars");
-    assert.ok(html.includes('src="project-showcase.js?v=9"'), "index.html must load project-showcase.js?v=9");
+    assert.ok(html.includes('src="project-showcase.js?v=10"'), "index.html must load project-showcase.js?v=10");
 
     const pmNavBlock = html.match(/\.pm-nav\s*\{[\s\S]*?\}/);
     assert.ok(pmNavBlock && !pmNavBlock[0].includes("border-radius: 50%"), ".pm-nav must not be a soft rounded circle");
@@ -845,5 +845,31 @@ describe("README.md redesign showcase", () => {
       assert.ok(fs.existsSync(fp), `missing showcase asset: ${rel}`);
       assert.ok(fs.statSync(fp).size > 1000, `showcase asset unexpectedly small: ${rel}`);
     }
+  });
+});
+
+describe("GPU performance invariants", () => {
+  it("removes backdrop-filter blur passes, caps canvas DPR/FPS, and drops heavy SVG filters", () => {
+    const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+    const mg = fs.readFileSync(path.join(ROOT, "margin-game.js"), "utf8");
+    const bg = fs.readFileSync(path.join(ROOT, "bg-circuit.js"), "utf8");
+
+    assert.ok(!/backdrop-filter\s*:/i.test(html), "index.html must not use expensive backdrop-filter blurs");
+    assert.ok(!/backdrop-filter\s*:/i.test(mg), "margin-game.js must not use expensive backdrop-filter blurs");
+    assert.ok(html.includes("contain: strict;"), ".bg-circuit must isolate paint/layout via contain: strict");
+    assert.ok(html.includes("content-visibility: auto;"), ".card must use content-visibility: auto");
+    assert.ok(!/chromeSheen\s+[\d.]+s\s+ease-in-out\s+infinite/.test(html), "chromeSheen must not run infinitely while idle");
+    assert.ok(html.includes("animation-play-state: paused !important;"), "ambient animations must pause when modal open or tab hidden");
+
+    assert.ok(MAX_TRACES <= 32, `MAX_TRACES should be <= 32, got ${MAX_TRACES}`);
+    assert.ok(FRAME_MS >= 30, `FRAME_MS should be >= 30ms (~30fps cap), got ${FRAME_MS}`);
+    assert.ok(bg.includes("dpr = 1;"), "bg-circuit must cap canvas at 1x DPR");
+    assert.ok(bg.includes("headSprite") && !bg.includes("ctx.createRadialGradient("), "bg-circuit must reuse pre-rendered headSprite");
+    assert.ok(bg.includes("visibilitychange"), "bg-circuit must sleep on hidden tab");
+
+    const wireHiBlock = mg.match(/\.mg-wire\.hi\s*\{[\s\S]*?\}/);
+    const wireFlowBlock = mg.match(/\.mg-wire-flow\s*\{[\s\S]*?\}/);
+    assert.ok(wireHiBlock && !wireHiBlock[0].includes("drop-shadow"), ".mg-wire.hi must not apply per-wire SVG drop-shadow");
+    assert.ok(wireFlowBlock && !wireFlowBlock[0].includes("drop-shadow"), ".mg-wire-flow must not apply per-wire SVG drop-shadow");
   });
 });

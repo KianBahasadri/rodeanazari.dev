@@ -13,7 +13,8 @@
 
   const GRID = 24;
   const OFFSET = 12; // matches CSS radial-gradient(var(--line) 1px, transparent 1px) at 24px 24px
-  const MAX_TRACES = 64;
+  const MAX_TRACES = 28;
+  const FRAME_MS = 33; // ~30fps ambient cap to stay light on integrated GPUs
   const DIRS = [
     [1, 0],
     [-1, 0],
@@ -66,7 +67,7 @@
   }
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { GRID, OFFSET, snapToGrid, gridToDoc, buildPcbPath, DIRS };
+    module.exports = { GRID, OFFSET, MAX_TRACES, FRAME_MS, snapToGrid, gridToDoc, buildPcbPath, DIRS };
   }
   if (typeof document === "undefined") {
     return;
@@ -81,8 +82,9 @@
     let viewH = 0;
     let dpr = 1;
 
+    // Force 1x DPR so HiDPI screens avoid 4x full-screen canvas VRAM & fill-rate cost.
     function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = 1;
       viewW = document.documentElement.clientWidth || window.innerWidth;
       viewH = document.documentElement.clientHeight || window.innerHeight;
       canvas.width = Math.max(1, Math.floor(viewW * dpr));
@@ -90,11 +92,26 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
+    // Pre-render one 18x18 spark head sprite to eliminate per-frame radial gradient allocations.
+    const headSprite = document.createElement("canvas");
+    headSprite.width = 18;
+    headSprite.height = 18;
+    const hsCtx = headSprite.getContext("2d");
+    if (hsCtx) {
+      const hg = hsCtx.createRadialGradient(9, 9, 0, 9, 9, 9);
+      hg.addColorStop(0, "rgba(210, 255, 236, 0.92)");
+      hg.addColorStop(0.35, "rgba(61, 220, 151, 0.55)");
+      hg.addColorStop(1, "rgba(61, 220, 151, 0)");
+      hsCtx.fillStyle = hg;
+      hsCtx.fillRect(0, 0, 18, 18);
+    }
+
     const traces = [];
     let pointerDoc = null;
     let lastCell = null;
     let lastDotAt = 0;
     let lastMoveAt = 0;
+    let lastDrawAt = 0;
     let rafId = null;
 
     function buildLengths(points) {
@@ -198,7 +215,7 @@
 
     function drawFrame() {
       rafId = null;
-      if (isModalOpen()) {
+      if (document.hidden || isModalOpen()) {
         traces.length = 0;
         pointerDoc = null;
         lastCell = null;
@@ -209,6 +226,11 @@
       // Always read performance.now() so it stays monotonic with event timestamps
       // (Firefox can pass a rAF timestamp earlier than performance.now()).
       const now = performance.now();
+      if (now - lastDrawAt < FRAME_MS) {
+        rafId = requestAnimationFrame(drawFrame);
+        return;
+      }
+      lastDrawAt = now;
       ctx.clearRect(0, 0, viewW, viewH);
 
       const sx = window.scrollX || 0;
@@ -298,15 +320,10 @@
             strokeRangeTrace(tr, tailDist, headDist, sx, sy);
           }
 
-          // Bright spark head
-          const halo = ctx.createRadialGradient(head.x - sx, head.y - sy, 0, head.x - sx, head.y - sy, 9);
-          halo.addColorStop(0, `rgba(210, 255, 236, ${(pulseAlpha * 0.9).toFixed(3)})`);
-          halo.addColorStop(0.35, `rgba(61, 220, 151, ${(pulseAlpha * 0.55).toFixed(3)})`);
-          halo.addColorStop(1, "rgba(61, 220, 151, 0)");
-          ctx.fillStyle = halo;
-          ctx.beginPath();
-          ctx.arc(head.x - sx, head.y - sy, 9, 0, Math.PI * 2);
-          ctx.fill();
+          // Bright spark head (pre-rendered sprite — zero per-frame gradient allocation)
+          ctx.globalAlpha = pulseAlpha;
+          ctx.drawImage(headSprite, head.x - sx - 9, head.y - sy - 9);
+          ctx.globalAlpha = 1;
         }
         ctx.restore();
       }
@@ -404,6 +421,20 @@
       },
       { passive: true }
     );
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        traces.length = 0;
+        pointerDoc = null;
+        lastCell = null;
+        lastDotAt = 0;
+        ctx.clearRect(0, 0, viewW, viewH);
+      }
+    });
 
     window.addEventListener("scroll", () => {
       if (traces.length > 0 || pointerDoc) wake();

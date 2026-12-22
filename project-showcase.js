@@ -589,6 +589,7 @@
         const img = document.createElement("img");
         img.src = item.src;
         img.alt = item.caption || p.name;
+        img.decoding = "async";
         if (item.fit) img.style.objectFit = item.fit;
         box.appendChild(img);
       }
@@ -791,6 +792,7 @@
       const img = document.createElement("img");
       img.src = item.src;
       img.alt = item.caption || projectName;
+      img.decoding = "async";
       // Always contain inside modal viewer so no screenshot or chart is cropped
       els.viewer.appendChild(img);
     }
@@ -852,6 +854,7 @@
             const im = document.createElement("img");
             im.src = item.src;
             im.alt = "";
+            im.decoding = "async";
             btn.appendChild(im);
           }
           btn.addEventListener("click", (e) => {
@@ -950,6 +953,7 @@
     els.backdrop.classList.remove("is-open");
     els.backdrop.classList.add("is-visible");
     els.backdrop.setAttribute("aria-hidden", "false");
+    document.body.classList.add("is-modal-open");
     void els.shell.offsetWidth;
 
     requestAnimationFrame(() => {
@@ -969,6 +973,9 @@
     window.PortfolioAudio?.playSwitch(false);
     closeTimer = setTimeout(() => {
       modalEls.backdrop.classList.remove("is-visible");
+      if (!document.querySelector(".mg-modal-bg.open")) {
+        document.body.classList.remove("is-modal-open");
+      }
       if (lastTriggerEl && typeof lastTriggerEl.focus === "function") {
         lastTriggerEl.focus({ preventScroll: true });
       }
@@ -1001,6 +1008,7 @@
         mainImg.src = sel.main.src;
         mainImg.alt = d.displayTitle;
         mainImg.loading = "lazy";
+        mainImg.decoding = "async";
         if (sel.main.fit) mainImg.style.objectFit = sel.main.fit;
         if (sel.pip) {
           mainImg.addEventListener("error", () => {
@@ -1016,6 +1024,7 @@
           pipImg.src = sel.pip.src;
           pipImg.alt = "";
           pipImg.loading = "lazy";
+          pipImg.decoding = "async";
           if (sel.pip.fit) {
             pipImg.style.objectFit = sel.pip.fit;
             inset.style.background = "#ffffff";
@@ -1035,6 +1044,7 @@
         im1.src = sel.primary.src;
         im1.alt = d.displayTitle;
         im1.loading = "lazy";
+        im1.decoding = "async";
         if (sel.primary.fit) im1.style.objectFit = sel.primary.fit;
         if (sel.primary.cardPosition) im1.style.objectPosition = sel.primary.cardPosition;
 
@@ -1042,6 +1052,7 @@
         im2.src = sel.secondary.src;
         im2.alt = "";
         im2.loading = "lazy";
+        im2.decoding = "async";
         if (sel.secondary.fit) im2.style.objectFit = sel.secondary.fit;
         if (sel.secondary.cardPosition) im2.style.objectPosition = sel.secondary.cardPosition;
         im2.addEventListener("error", () => {
@@ -1058,6 +1069,7 @@
         im.src = sel.primary.src;
         im.alt = d.displayTitle;
         im.loading = "lazy";
+        im.decoding = "async";
         if (sel.primary.fit) im.style.objectFit = sel.primary.fit;
         if (sel.primary.cardPosition) im.style.objectPosition = sel.primary.cardPosition;
         single.appendChild(im);

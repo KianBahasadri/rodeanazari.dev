@@ -130,11 +130,10 @@
 
   // Inline pass-through node connecting one stage's output directly into the next stage.
   function passNode(cx, cy, val, attrs) {
-    const stroke = val ? "#3ddc97" : "#364b63";
+    const stroke = val ? "#49e8a4" : "#364b63";
     const fill = val ? "#3ddc97" : "#0b0f14";
-    const glow = val ? "drop-shadow(0 0 6px rgba(61,220,151,0.75))" : "none";
     const extra = attrs ? ` ${attrs}` : "";
-    return `<circle cx="${cx}" cy="${cy}" r="5" fill="${fill}" stroke="${stroke}" stroke-width="1.8" style="filter:${glow}"${extra}/>`;
+    return `<circle cx="${cx}" cy="${cy}" r="5" fill="${fill}" stroke="${stroke}" stroke-width="1.8"${extra}/>`;
   }
 
   // Canonical right-pointing IEEE symbols centered at (0,0), rotated in the direction of flow.
@@ -548,20 +547,19 @@
         stroke-width: 2;
         stroke-linecap: round;
         stroke-linejoin: round;
-        transition: stroke .18s ease, filter .18s ease;
+        transition: stroke .18s ease;
       }
       .mg-wire.hi {
         stroke: #3ddc97;
-        filter: drop-shadow(0 0 3.5px rgba(61, 220, 151, 0.6));
+        stroke-width: 2.3;
       }
       .mg-wire-flow {
         fill: none;
-        stroke: #c8ffea;
-        stroke-width: 2.1;
+        stroke: #d8fff0;
+        stroke-width: 2.2;
         stroke-linecap: round;
         stroke-linejoin: round;
         stroke-dasharray: 9 23;
-        filter: drop-shadow(0 0 4px rgba(170, 255, 224, 0.9));
         pointer-events: none;
         animation: mgFlowCurrent 1.15s linear infinite;
       }
@@ -574,12 +572,11 @@
         fill: #0b0f14;
         stroke: #364b63;
         stroke-width: 1.7;
-        transition: stroke .18s ease, fill .18s ease, filter .18s ease;
+        transition: stroke .18s ease, fill .18s ease;
       }
       .mg-gate.hi .mg-gate-body {
-        stroke: #3ddc97;
-        fill: rgba(61, 220, 151, 0.13);
-        filter: drop-shadow(0 0 4.5px rgba(61, 220, 151, 0.28));
+        stroke: #49e8a4;
+        fill: rgba(61, 220, 151, 0.16);
       }
 
       .mg-sw { cursor: pointer; pointer-events: auto; }
@@ -596,11 +593,10 @@
       }
       .mg-sw rect.core {
         fill: #1b2634;
-        transition: fill .15s ease, filter .15s ease;
+        transition: fill .15s ease;
       }
       .mg-sw.hi rect.core {
-        fill: #3ddc97;
-        filter: drop-shadow(0 0 5px rgba(61, 220, 151, 0.8));
+        fill: #49e8a4;
       }
 
       .mg-secret-node { cursor: pointer; pointer-events: auto; }
@@ -694,9 +690,7 @@
         width: min(320px, calc(100vw - 88px));
         padding: 16px 18px;
         border-radius: 14px;
-        background: rgba(9, 17, 24, 0.94);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
+        background: rgba(10, 17, 25, 0.96);
         border: 1.5px solid #3ddc97;
         box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72), 0 0 32px rgba(61, 220, 151, 0.28);
         color: #e6f4ee;
@@ -765,8 +759,7 @@
         position: fixed;
         inset: 0;
         z-index: 999;
-        background: rgba(5, 8, 12, 0.86);
-        backdrop-filter: blur(5px);
+        background: rgba(5, 9, 14, 0.88);
         display: none;
         place-items: center;
         padding: 20px;
@@ -835,6 +828,9 @@
 
     function close() {
       bg.classList.remove("open");
+      if (!document.querySelector(".pm-backdrop.is-visible")) {
+        document.body.classList.remove("is-modal-open");
+      }
       document.getElementById("mgModalVideo").innerHTML = "";
       window.PortfolioAudio?.resumeAfterModal();
     }
@@ -852,6 +848,7 @@
         document.getElementById("mgModalVideo").innerHTML =
           `<iframe src="${SECRET_EMBED_URL}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen title="Secret video"></iframe>`;
         bg.classList.add("open");
+        document.body.classList.add("is-modal-open");
       },
     };
   }
@@ -1101,11 +1098,6 @@
         const n1p = Math.max(0, Math.min(1, (t - tHit) / 680));
         for (const el of nodes1) {
           el.style.opacity = n1p.toFixed(3);
-          if (n1p > 0 && n1p < 0.75) {
-            el.style.filter = `drop-shadow(0 0 ${(6 * (1 - n1p)).toFixed(1)}px rgba(61, 220, 151, 0.75))`;
-          } else {
-            el.style.filter = "";
-          }
         }
 
         const w1p = easeInOutQuad((t - (tHit + 160)) / 820);
@@ -1121,11 +1113,6 @@
         const n2p = Math.max(0, Math.min(1, (t - (tHit + 840)) / 680));
         for (const el of nodes2) {
           el.style.opacity = n2p.toFixed(3);
-          if (n2p > 0 && n2p < 0.75) {
-            el.style.filter = `drop-shadow(0 0 ${(6 * (1 - n2p)).toFixed(1)}px rgba(61, 220, 151, 0.75))`;
-          } else {
-            el.style.filter = "";
-          }
         }
 
         for (const el of flows) {
