@@ -43,6 +43,7 @@ const {
   clampVolume,
   wrapTrackIndex,
   isPlaybackFresh,
+  cursorMinIntervalMs,
 } = require(path.join(ROOT, "audio-fx.js"));
 
 function stateFromBits(bits) {
@@ -506,9 +507,15 @@ describe("audio-fx.js helpers and assets", () => {
       assert.ok(fs.statSync(trackPath).size > 100000, `track unexpectedly small: ${track.src}`);
     }
 
-    assert.ok(CURSOR_MIN_INTERVAL_MS > 0 && CURSOR_MIN_INTERVAL_MS <= 68);
+    assert.ok(CURSOR_MIN_INTERVAL_MS <= 25);
+    assert.ok(cursorMinIntervalMs(0) > cursorMinIntervalMs(0.5));
+    assert.ok(cursorMinIntervalMs(0.5) > cursorMinIntervalMs(1));
+    assert.equal(cursorMinIntervalMs(1), CURSOR_MIN_INTERVAL_MS);
     const audioFxSrc = fs.readFileSync(path.join(ROOT, "audio-fx.js"), "utf8");
-    assert.ok(audioFxSrc.includes("const volume = 0.14 + speed * 0.10;"), "cursor trace volume should stay subtle");
+    assert.ok(audioFxSrc.includes("const baseVol = 0.14 + speed * 0.08;"), "cursor trace volume should stay subtle");
+    assert.ok(audioFxSrc.includes("src.start(startAt);"), "playSample must schedule staggered delaySec");
+    const bgSrc = fs.readFileSync(path.join(ROOT, "bg-circuit.js"), "utf8");
+    assert.ok(bgSrc.includes("playCursorTrace(speedNorm, dist)"), "bg-circuit must pass speedNorm and dist");
     assert.ok(CURSOR_SCALE_RATES.length >= 4);
     for (let i = 0; i < CURSOR_SCALE_RATES.length; i++) {
       assert.ok(CURSOR_SCALE_RATES[i] > 0);
@@ -559,7 +566,8 @@ describe("audio-fx.js helpers and assets", () => {
     assert.ok(!/\.volume\s*=\s*0\s*;[\s\S]{0,120}\.play\(/.test(audioSrc), "must never start audio.play() at volume 0");
 
     const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-    assert.ok(html.includes('src="audio-fx.js?v=12"'), "index.html must load audio-fx.js?v=12");
+    assert.ok(html.includes('src="audio-fx.js?v=13"'), "index.html must load audio-fx.js?v=13");
+    assert.ok(html.includes('src="bg-circuit.js?v=8"'), "index.html must load bg-circuit.js?v=8");
     const introBlock = html.match(/\(function runIntro\(\)[\s\S]*?\}\)\(\);/);
     assert.ok(introBlock && introBlock[0].includes("playHeroDock({ allowResume: false })"), "runIntro must pass allowResume: false to playHeroDock");
   });

@@ -39,7 +39,7 @@
 
   const STAGE_FREQS = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
   const CURSOR_SCALE_RATES = [0.75, 0.89, 1.0, 1.12, 1.33, 1.5];
-  const CURSOR_MIN_INTERVAL_MS = 40;
+  const CURSOR_MIN_INTERVAL_MS = 22;
   const DEFAULT_VOL = 0.38;
   const MAX_RESUME_DELAY_MS = 250;
 
@@ -67,6 +67,11 @@
     return delta >= 0 && delta <= max;
   }
 
+  function cursorMinIntervalMs(speedNorm) {
+    const s = Math.max(0, Math.min(1, Number(speedNorm) || 0));
+    return Math.round(90 - s * (90 - CURSOR_MIN_INTERVAL_MS));
+  }
+
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
       ASSET_VER,
@@ -81,6 +86,7 @@
       clampVolume,
       wrapTrackIndex,
       isPlaybackFresh,
+      cursorMinIntervalMs,
     };
   }
   if (typeof document === "undefined") {
@@ -341,7 +347,8 @@
         gain.gain.value = clampVolume(options.volume == null ? 0.85 : options.volume);
         src.connect(gain);
         gain.connect(getOutputNode(audioCtx));
-        src.start();
+        const startAt = audioCtx.currentTime + Math.max(0, Number(options.delaySec) || 0);
+        src.start(startAt);
       } else if (typeof options.fallback === "function") {
         options.fallback();
       }
@@ -452,28 +459,38 @@
     });
   }
 
-  function playCursorTrace(speedNorm) {
+  function playCursorTrace(speedNorm, dotsCrossed) {
     if (userPaused) return;
     // Never call ctx.resume() on mousemove before first click (avoids autoplay warnings).
     if (!ctx || ctx.state !== "running") return;
-    const now = performance.now();
-    if (now - lastCursorSfxAt < CURSOR_MIN_INTERVAL_MS) return;
-    lastCursorSfxAt = now;
-
     const speed = Math.max(0, Math.min(1, Number(speedNorm) || 0));
+    const now = performance.now();
+    const minInterval = cursorMinIntervalMs(speed);
+    if (now - lastCursorSfxAt < minInterval) return;
+
+    const dots = Math.max(1, Math.min(3, Math.round(Number(dotsCrossed) || 1)));
+    const stepMs = Math.max(18, Math.round(minInterval * 0.85));
+    lastCursorSfxAt = now + (dots - 1) * stepMs;
+
     const baseIdx = Math.min(
       CURSOR_SCALE_RATES.length - 1,
       Math.floor(speed * (CURSOR_SCALE_RATES.length - 1))
     );
-    const idx = (baseIdx + (cursorStep++ % 2)) % CURSOR_SCALE_RATES.length;
-    const rate = CURSOR_SCALE_RATES[idx];
-    const volume = 0.14 + speed * 0.10;
+    const baseVol = 0.14 + speed * 0.08;
 
-    playSample("cursorTrace", {
-      volume,
-      rate,
-      fallback: () => playTone(587.33 * rate, 587.33 * rate * 0.98, 0.09, "triangle", volume * 0.28, 0),
-    });
+    for (let i = 0; i < dots; i++) {
+      const idx = (baseIdx + (cursorStep++ % 3)) % CURSOR_SCALE_RATES.length;
+      const rate = CURSOR_SCALE_RATES[idx];
+      const delaySec = (i * stepMs) / 1000;
+      const vol = i === 0 ? baseVol : baseVol * 0.78;
+      playSample("cursorTrace", {
+        allowResume: false,
+        volume: vol,
+        rate,
+        delaySec,
+        fallback: () => playTone(587.33 * rate, 587.33 * rate * 0.98, 0.09, "triangle", vol * 0.28, delaySec),
+      });
+    }
   }
 
   function pauseForModal() {

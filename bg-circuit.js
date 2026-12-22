@@ -93,6 +93,7 @@
     const traces = [];
     let pointerDoc = null;
     let lastCell = null;
+    let lastDotAt = 0;
     let lastMoveAt = 0;
     let rafId = null;
 
@@ -327,8 +328,11 @@
             } else if (dist > 5) {
               spawnBranch(cell.gx, cell.gy, now, 2);
             }
-            const speedNorm = Math.min(1, dist / 4);
-            window.PortfolioAudio?.playCursorTrace(speedNorm);
+            const dotDt = Math.max(8, now - (lastDotAt || now - 16));
+            const dotsPerSec = (dist * 1000) / dotDt;
+            const speedNorm = Math.min(1, Math.max(dist / 4, dotsPerSec / 38));
+            window.PortfolioAudio?.playCursorTrace(speedNorm, dist);
+            lastDotAt = now;
           }
           // Occasional short PCB branch radiating off the cursor path
           if (Math.random() < 0.42) {
