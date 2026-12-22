@@ -610,7 +610,7 @@ describe("project-showcase.js clean cards, large hover tooltip, and click-only m
     }
   });
 
-  it("maps valid header focus keys across projects and wires click-to-copy on heroName", () => {
+  it("maps all 11 header focus keys across all 12 projects and wires click-to-copy on heroName", () => {
     const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
     assert.ok(html.includes('id="focusLine"'));
     assert.ok(html.includes("heroCopySquish"));
@@ -626,20 +626,20 @@ describe("project-showcase.js clean cards, large hover tooltip, and click-only m
     const valid = new Set(FOCUS_KEYS);
     for (const p of projects) {
       const keys = getProjectFocusKeys(p);
-      assert.ok(Array.isArray(keys), `focus keys must be array for ${p.name}`);
+      assert.ok(Array.isArray(keys) && keys.length >= 1, `every project must highlight >=1 header tag: ${p.name}`);
       for (const k of keys) {
         assert.ok(valid.has(k), `invalid focus key "${k}" on ${p.name}`);
         covered.add(k);
       }
     }
-    assert.equal(covered.size, FOCUS_KEYS.length, "all 5 focus keys must be covered by at least one project");
+    assert.equal(covered.size, FOCUS_KEYS.length, "all 11 focus keys must be covered by at least one project");
 
     const byRepo = (repo) => projects.find((p) => p.repo === repo || p.name === repo);
-    assert.deepEqual(getProjectFocusKeys(byRepo("riscv-rv32i-tmr-core")), ["fpga", "hardware", "aerospace", "embedded"]);
-    assert.deepEqual(getProjectFocusKeys(byRepo("ccsds-meteor-lrpt-receiver")), ["fpga", "hardware", "aerospace", "embedded"]);
-    assert.deepEqual(getProjectFocusKeys(byRepo("linux-latency-suite")), ["embedded", "robotics"]);
-    assert.deepEqual(getProjectFocusKeys(byRepo("Northstake")), []);
-    assert.deepEqual(getProjectFocusKeys(byRepo("locationtransform")), []);
+    assert.deepEqual(getProjectFocusKeys(byRepo("riscv-rv32i-tmr-core")), ["fpga", "rtl", "aerospace", "embedded", "ai-ml", "verification"]);
+    assert.deepEqual(getProjectFocusKeys(byRepo("ccsds-meteor-lrpt-receiver")), ["fpga", "rtl", "rf-dsp", "aerospace", "embedded"]);
+    assert.deepEqual(getProjectFocusKeys(byRepo("linux-latency-suite")), ["embedded", "linux", "robotics"]);
+    assert.deepEqual(getProjectFocusKeys(byRepo("Northstake")), ["software"]);
+    assert.deepEqual(getProjectFocusKeys(byRepo("locationtransform")), ["software"]);
   });
 
   it("wires the cookie-style vibe-coded projects gotcha banner without dismiss controls", () => {
@@ -703,7 +703,11 @@ describe("project-showcase.js clean cards, large hover tooltip, and click-only m
     ];
     for (const p of projects) {
       const d = getProjectDetail(p);
-      assert.ok(d.cardTitle && d.cardTitle.length >= 30, `cardTitle too short for ${p.name}: ${d.cardTitle}`);
+      assert.ok(d.cardTitle && d.cardTitle.length >= 24, `cardTitle too short for ${p.name}: ${d.cardTitle}`);
+      assert.ok(!/[()]/.test(d.cardTitle), `cardTitle must not contain parentheses for ${p.name}: ${d.cardTitle}`);
+      assert.ok(!/fault-tolerant/i.test(d.cardTitle), `no filler adjective Fault-Tolerant: ${d.cardTitle}`);
+      assert.ok(!/^live\s/i.test(d.cardTitle), `no filler adjective Live: ${d.cardTitle}`);
+      assert.ok(!/weather/i.test(d.cardTitle), `no filler word Weather: ${d.cardTitle}`);
       assert.notEqual(d.cardTitle, "Northstake");
       assert.notEqual(d.cardTitle, "Location Transform");
       assert.notEqual(d.cardTitle, "tb-common");
@@ -711,6 +715,12 @@ describe("project-showcase.js clean cards, large hover tooltip, and click-only m
         assert.ok(d.gallery.length >= 4, `expected >=4 gallery items for ${p.repo}, got ${d.gallery.length}`);
       }
     }
+    const byRepo = (repo) => projects.find((p) => p.repo === repo || p.name === repo);
+    assert.ok(getProjectDetail(byRepo("riscv-rv32i-tmr-core")).cardTitle.includes("DOOM"));
+    assert.equal(getProjectDetail(byRepo("ccsds-meteor-lrpt-receiver")).cardTitle, "Real-Time Satellite RF Receiver");
+    assert.equal(getProjectDetail(byRepo("fpga-itch-orderbook")).cardTitle, "Ultra-Low-Latency HFT Market Order Book");
+    const showcaseSrc = fs.readFileSync(path.join(ROOT, "project-showcase.js"), "utf8");
+    assert.ok(!showcaseSrc.includes('"card-cat'), "cards must not render bottom .card-cat tags");
 
     const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
     const viewerImgBlock = html.match(/\.pm-viewer img\s*\{[\s\S]*?\}/);

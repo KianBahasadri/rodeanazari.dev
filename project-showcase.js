@@ -9,15 +9,18 @@
 
   const HOVER_TOOLTIP_DELAY_MS = 160;
   const TOOLTIP_HIDE_DELAY_MS = 90;
-  const FOCUS_KEYS = ["fpga", "hardware", "aerospace", "robotics", "embedded"];
+  const FOCUS_KEYS = [
+    "fpga", "rtl", "rf-dsp", "aerospace", "embedded",
+    "linux", "hft", "ai-ml", "verification", "robotics", "software",
+  ];
 
   // Verified project telemetry & dual-image galleries curated from Rodean's repos/READMEs.
   const PROJECT_DETAILS = {
     "riscv-rv32i-tmr-core": {
       displayTitle: "RISC-V CPU (Doom + AI)",
-      cardTitle: "Fault-Tolerant RISC-V CPU & AI Accelerator (SystemVerilog / Sky130 ASIC)",
+      cardTitle: "RISC-V CPU, DOOM & AI Accelerator",
       category: "FPGA · ASIC · ML",
-      focus: ["fpga", "hardware", "aerospace", "embedded"],
+      focus: ["fpga", "rtl", "aerospace", "embedded", "ai-ml", "verification"],
       tags: ["SystemVerilog", "RV32IM", "TMR Fault-Tol", "Sky130 GDSII"],
       metrics: [
         { label: "CLOCK (ARTY A7)", value: "100 MHz" },
@@ -43,9 +46,9 @@
     },
     "ccsds-meteor-lrpt-receiver": {
       displayTitle: "Weather Satellite Receiver",
-      cardTitle: "Live Weather Satellite RF Receiver (SystemVerilog FPGA & C++)",
+      cardTitle: "Real-Time Satellite RF Receiver",
       category: "FPGA · RF / DSP",
-      focus: ["fpga", "hardware", "aerospace", "embedded"],
+      focus: ["fpga", "rtl", "rf-dsp", "aerospace", "embedded"],
       tags: ["SystemVerilog", "72k OQPSK", "CCSDS FEC", "C++ Ground Stn"],
       metrics: [
         { label: "MODULATION", value: "72k OQPSK" },
@@ -70,9 +73,9 @@
     },
     "fpga-itch-orderbook": {
       displayTitle: "FPGA Market Order Book",
-      cardTitle: "Ultra-Low-Latency HFT Market Order Book (FPGA / SystemVerilog / Ethernet)",
+      cardTitle: "Ultra-Low-Latency HFT Market Order Book",
       category: "FPGA · HFT",
-      focus: ["fpga", "hardware"],
+      focus: ["fpga", "rtl", "hft"],
       tags: ["SystemVerilog", "NASDAQ ITCH 5.0", "Ethernet/UDP", "BRAM"],
       metrics: [
         { label: "PROTOCOL", value: "ITCH 5.0" },
@@ -97,9 +100,9 @@
     },
     Northstake: {
       displayTitle: "Northstake",
-      cardTitle: "Construction Tender Compliance & Risk Platform (Full-Stack Web App)",
+      cardTitle: "Construction Tender Compliance SaaS",
       category: "WEB · SAAS",
-      focus: [],
+      focus: ["software"],
       tags: ["Construction Tech", "Tender Analysis", "Compliance", "Web App"],
       metrics: [
         { label: "MARKET", value: "Ontario" },
@@ -117,9 +120,9 @@
     },
     locationtransform: {
       displayTitle: "Location Transform",
-      cardTitle: "Real-Time Fourier Epicycle Map Engine (Rust / WebAssembly / TypeScript)",
+      cardTitle: "Real-Time Rust & WebAssembly Fourier Engine",
       category: "RUST · WASM",
-      focus: [],
+      focus: ["software"],
       tags: ["Rust", "WebAssembly", "TypeScript", "Fourier DFT"],
       metrics: [
         { label: "ENGINE", value: "Rust/WASM" },
@@ -141,9 +144,9 @@
     },
     "DMA-Engine": {
       displayTitle: "Linux PCIe DMA Driver",
-      cardTitle: "Custom PCIe Hardware DMA Driver & Emulator (Linux Kernel C / QEMU)",
+      cardTitle: "Linux Kernel PCIe DMA Driver & Emulator",
       category: "LINUX KERNEL",
-      focus: ["hardware", "embedded"],
+      focus: ["embedded", "linux", "software"],
       tags: ["C", "Linux Driver", "QEMU PCIe", "MSI / BAR0"],
       metrics: [
         { label: "STACK", value: "3 Layers" },
@@ -165,9 +168,9 @@
     },
     "linux-latency-suite": {
       displayTitle: "Linux Latency Analyzer",
-      cardTitle: "Real-Time Linux Kernel Jitter & Hardware Interrupt Profiler (C / PREEMPT_RT)",
+      cardTitle: "Real-Time Linux Kernel Latency Profiler",
       category: "LINUX · RT",
-      focus: ["embedded", "robotics"],
+      focus: ["embedded", "linux", "robotics"],
       tags: ["C Harness", "PREEMPT_RT", "SMI Analysis", "Kernel Tuning"],
       metrics: [
         { label: "CONFIGS", value: "9 × 3 Runs" },
@@ -192,9 +195,9 @@
     },
     "polytopia-engine": {
       displayTitle: "Polytopia Strategy AI",
-      cardTitle: "Autonomous Strategy Game AI & Tree-Search Engine (C++20 / MCTS)",
+      cardTitle: "C++20 MCTS Strategy Game AI Engine",
       category: "C++ · AI / MCTS",
-      focus: [],
+      focus: ["ai-ml", "software"],
       tags: ["C++20", "MCTS / PUCT", "Self-Play", "4X Simulator"],
       metrics: [
         { label: "LANGUAGE", value: "C++20" },
@@ -218,9 +221,9 @@
     },
     "serdes-lab": {
       displayTitle: "200G SerDes FPGA Lab",
-      cardTitle: "200 Gb/s High-Speed PAM4 SerDes Link Emulator (FPGA / SystemVerilog / FEC)",
+      cardTitle: "200G PAM4 SerDes FPGA Link Emulator",
       category: "FPGA · SERDES",
-      focus: ["fpga", "hardware"],
+      focus: ["fpga", "rtl", "rf-dsp", "hft"],
       tags: ["SystemVerilog", "PAM4 802.3dj", "KP4 FEC", "Arty A7"],
       metrics: [
         { label: "LINE RATE", value: "200 Gb/s" },
@@ -244,9 +247,9 @@
     },
     "fpga-rs-core": {
       displayTitle: "Reed-Solomon Error Decoder",
-      cardTitle: "Space & High-Speed Reed-Solomon Error-Correction IP Core (SystemVerilog RTL)",
+      cardTitle: "Reed-Solomon FEC SystemVerilog IP Core",
       category: "RTL IP · FEC",
-      focus: ["fpga", "hardware", "aerospace"],
+      focus: ["fpga", "rtl", "rf-dsp", "aerospace"],
       tags: ["SystemVerilog", "CCSDS RS(255,223)", "KP4 RS(544,514)", "1 sym/clk"],
       metrics: [
         { label: "CCSDS", value: "RS(255,223)" },
@@ -265,9 +268,9 @@
     },
     "fpga-eth-core": {
       displayTitle: "FPGA Ethernet & UDP Core",
-      cardTitle: "Hardware Ethernet MAC & UDP Network Stack IP Core (SystemVerilog FPGA)",
+      cardTitle: "FPGA Ethernet MAC & UDP Stack IP Core",
       category: "RTL IP · NET",
-      focus: ["fpga", "hardware", "embedded"],
+      focus: ["fpga", "rtl", "embedded", "hft"],
       tags: ["SystemVerilog", "10/100 MAC", "UDP Stack", "MII"],
       metrics: [
         { label: "PHY", value: "10/100 MII" },
@@ -286,9 +289,9 @@
     },
     "tb-common": {
       displayTitle: "FPGA Verification Toolkit",
-      cardTitle: "Automated FPGA Hardware Verification & AXI-Stream Framework (Python / cocotb)",
+      cardTitle: "AXI-Stream cocotb FPGA Verification Suite",
       category: "VERIFICATION",
-      focus: ["fpga", "hardware"],
+      focus: ["fpga", "rtl", "verification"],
       tags: ["Python", "cocotb", "AXI4-Stream", "Scoreboard"],
       metrics: [
         { label: "FRAMEWORK", value: "cocotb" },
@@ -1064,7 +1067,7 @@
         media.appendChild(live);
       }
 
-      // Clean nameplate — zero MOD codes, zero INSPECT text, zero description clutter
+      // Clean nameplate — zero bottom category tags (tags live & highlight in the top header)
       const plate = document.createElement("div");
       plate.className = "card-plate";
 
@@ -1072,11 +1075,7 @@
       title.className = "card-title";
       title.textContent = d.cardTitle || d.displayTitle;
 
-      const cat = document.createElement("span");
-      cat.className = "card-cat mono";
-      cat.textContent = d.category;
-
-      plate.append(title, cat);
+      plate.append(title);
       card.append(media, plate);
 
       card.addEventListener("pointerenter", (e) => {
