@@ -192,8 +192,20 @@
       ctx.stroke();
     }
 
+    function isModalOpen() {
+      return Boolean(document.querySelector(".pm-backdrop.is-visible, .mg-modal-bg.open"));
+    }
+
     function drawFrame() {
       rafId = null;
+      if (isModalOpen()) {
+        traces.length = 0;
+        pointerDoc = null;
+        lastCell = null;
+        lastDotAt = 0;
+        ctx.clearRect(0, 0, viewW, viewH);
+        return;
+      }
       // Always read performance.now() so it stays monotonic with event timestamps
       // (Firefox can pass a rAF timestamp earlier than performance.now()).
       const now = performance.now();
@@ -313,6 +325,12 @@
     window.addEventListener(
       "mousemove",
       (e) => {
+        if (isModalOpen()) {
+          pointerDoc = null;
+          lastCell = null;
+          lastDotAt = 0;
+          return;
+        }
         const now = performance.now();
         const docX = e.clientX + (window.scrollX || 0);
         const docY = e.clientY + (window.scrollY || 0);
@@ -348,6 +366,7 @@
     window.addEventListener(
       "mousedown",
       (e) => {
+        if (isModalOpen()) return;
         const now = performance.now();
         const docX = e.clientX + (window.scrollX || 0);
         const docY = e.clientY + (window.scrollY || 0);

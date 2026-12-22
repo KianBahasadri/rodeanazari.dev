@@ -461,6 +461,7 @@
 
   function playCursorTrace(speedNorm, dotsCrossed) {
     if (userPaused) return;
+    if (document.querySelector(".pm-backdrop.is-visible, .mg-modal-bg.open")) return;
     // Never call ctx.resume() on mousemove before first click (avoids autoplay warnings).
     if (!ctx || ctx.state !== "running") return;
     const speed = Math.max(0, Math.min(1, Number(speedNorm) || 0));

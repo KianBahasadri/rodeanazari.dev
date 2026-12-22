@@ -514,8 +514,10 @@ describe("audio-fx.js helpers and assets", () => {
     const audioFxSrc = fs.readFileSync(path.join(ROOT, "audio-fx.js"), "utf8");
     assert.ok(audioFxSrc.includes("const baseVol = 0.14 + speed * 0.08;"), "cursor trace volume should stay subtle");
     assert.ok(audioFxSrc.includes("src.start(startAt);"), "playSample must schedule staggered delaySec");
+    assert.ok(audioFxSrc.includes(".pm-backdrop.is-visible, .mg-modal-bg.open"), "audio-fx must mute cursor plinks when a modal is open");
     const bgSrc = fs.readFileSync(path.join(ROOT, "bg-circuit.js"), "utf8");
     assert.ok(bgSrc.includes("playCursorTrace(speedNorm, dist)"), "bg-circuit must pass speedNorm and dist");
+    assert.ok(bgSrc.includes(".pm-backdrop.is-visible, .mg-modal-bg.open"), "bg-circuit must pause lines/sparks when a modal is open");
     assert.ok(CURSOR_SCALE_RATES.length >= 4);
     for (let i = 0; i < CURSOR_SCALE_RATES.length; i++) {
       assert.ok(CURSOR_SCALE_RATES[i] > 0);
@@ -566,8 +568,8 @@ describe("audio-fx.js helpers and assets", () => {
     assert.ok(!/\.volume\s*=\s*0\s*;[\s\S]{0,120}\.play\(/.test(audioSrc), "must never start audio.play() at volume 0");
 
     const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-    assert.ok(html.includes('src="audio-fx.js?v=13"'), "index.html must load audio-fx.js?v=13");
-    assert.ok(html.includes('src="bg-circuit.js?v=8"'), "index.html must load bg-circuit.js?v=8");
+    assert.ok(html.includes('src="audio-fx.js?v=14"'), "index.html must load audio-fx.js?v=14");
+    assert.ok(html.includes('src="bg-circuit.js?v=9"'), "index.html must load bg-circuit.js?v=9");
     const introBlock = html.match(/\(function runIntro\(\)[\s\S]*?\}\)\(\);/);
     assert.ok(introBlock && introBlock[0].includes("playHeroDock({ allowResume: false })"), "runIntro must pass allowResume: false to playHeroDock");
   });
