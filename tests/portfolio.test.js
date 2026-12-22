@@ -506,9 +506,9 @@ describe("audio-fx.js helpers and assets", () => {
       assert.ok(fs.statSync(trackPath).size > 100000, `track unexpectedly small: ${track.src}`);
     }
 
-    assert.ok(CURSOR_MIN_INTERVAL_MS >= 100);
+    assert.ok(CURSOR_MIN_INTERVAL_MS > 0 && CURSOR_MIN_INTERVAL_MS <= 68);
     const audioFxSrc = fs.readFileSync(path.join(ROOT, "audio-fx.js"), "utf8");
-    assert.ok(audioFxSrc.includes("const volume = 0.10 + speed * 0.08;"), "cursor trace volume should stay subtle");
+    assert.ok(audioFxSrc.includes("const volume = 0.14 + speed * 0.10;"), "cursor trace volume should stay subtle");
     assert.ok(CURSOR_SCALE_RATES.length >= 4);
     for (let i = 0; i < CURSOR_SCALE_RATES.length; i++) {
       assert.ok(CURSOR_SCALE_RATES[i] > 0);
@@ -559,7 +559,7 @@ describe("audio-fx.js helpers and assets", () => {
     assert.ok(!/\.volume\s*=\s*0\s*;[\s\S]{0,120}\.play\(/.test(audioSrc), "must never start audio.play() at volume 0");
 
     const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-    assert.ok(html.includes('src="audio-fx.js?v=11"'), "index.html must load audio-fx.js?v=11");
+    assert.ok(html.includes('src="audio-fx.js?v=12"'), "index.html must load audio-fx.js?v=12");
     const introBlock = html.match(/\(function runIntro\(\)[\s\S]*?\}\)\(\);/);
     assert.ok(introBlock && introBlock[0].includes("playHeroDock({ allowResume: false })"), "runIntro must pass allowResume: false to playHeroDock");
   });

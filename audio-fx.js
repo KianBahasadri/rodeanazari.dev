@@ -39,7 +39,7 @@
 
   const STAGE_FREQS = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
   const CURSOR_SCALE_RATES = [0.75, 0.89, 1.0, 1.12, 1.33, 1.5];
-  const CURSOR_MIN_INTERVAL_MS = 115;
+  const CURSOR_MIN_INTERVAL_MS = 40;
   const DEFAULT_VOL = 0.38;
   const MAX_RESUME_DELAY_MS = 250;
 
@@ -467,7 +467,7 @@
     );
     const idx = (baseIdx + (cursorStep++ % 2)) % CURSOR_SCALE_RATES.length;
     const rate = CURSOR_SCALE_RATES[idx];
-    const volume = 0.10 + speed * 0.08;
+    const volume = 0.14 + speed * 0.10;
 
     playSample("cursorTrace", {
       volume,
