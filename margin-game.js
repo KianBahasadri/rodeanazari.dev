@@ -11,7 +11,6 @@
   "use strict";
 
   const SECRET_VIDEO_ID = "dQw4w9WgXcQ";
-  const SECRET_WATCH_URL = `https://www.youtube.com/watch?v=${SECRET_VIDEO_ID}`;
   const SECRET_EMBED_URL = `https://www.youtube.com/embed/${SECRET_VIDEO_ID}?autoplay=1&rel=0&playsinline=1`;
 
   const SWITCH_NAMES = [
@@ -816,29 +815,6 @@
         height: 100%;
         border: 0;
       }
-      .mg-modal-foot {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        padding: 12px 16px;
-        background: #0b0f14;
-        border-top: 1px solid #233040;
-        font-size: .82rem;
-        color: #8597ab;
-      }
-      .mg-modal-foot a {
-        color: #08120e;
-        background: #3ddc97;
-        text-decoration: none;
-        padding: 6px 12px;
-        border-radius: 6px;
-        font-weight: 700;
-        font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
-        font-size: .76rem;
-      }
-      .mg-modal-foot a:hover { filter: brightness(1.08); }
     `;
     document.head.appendChild(style);
   }
@@ -854,10 +830,6 @@
           `<button type="button" class="mg-modal-close" id="mgModalClose" aria-label="Close">×</button>` +
         `</div>` +
         `<div class="mg-modal-video" id="mgModalVideo"></div>` +
-        `<div class="mg-modal-foot">` +
-          `<span>Signal reached the output.</span>` +
-          `<a href="${SECRET_WATCH_URL}" target="_blank" rel="noopener">Watch on YouTube ↗</a>` +
-        `</div>` +
       `</div>`;
     document.body.appendChild(bg);
 

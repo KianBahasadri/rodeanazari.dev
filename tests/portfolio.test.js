@@ -202,6 +202,8 @@ describe("margin-game.js circuit logic", () => {
     assert.ok(html.includes('<meta name="referrer" content="strict-origin-when-cross-origin">'));
     assert.ok(mgSrc.includes('referrerpolicy="strict-origin-when-cross-origin"'));
     assert.ok(mgSrc.includes("https://www.youtube.com/embed/"));
+    assert.ok(!mgSrc.includes("mg-modal-foot"), "secret video modal footer must be removed");
+    assert.ok(!mgSrc.includes("Signal reached the output."), "secret video modal footer copy must be removed");
   });
 
   it("supports ?puzzle=solve query string pointing to the winning state", () => {
