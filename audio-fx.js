@@ -67,11 +67,6 @@
     return delta >= 0 && delta <= max;
   }
 
-  function shouldShowAutoplayPrompt(state) {
-    if (!state) return false;
-    return Boolean(state.autoplayPending && !state.playing && !state.userPaused && !state.promptDismissed);
-  }
-
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
       ASSET_VER,
@@ -86,7 +81,6 @@
       clampVolume,
       wrapTrackIndex,
       isPlaybackFresh,
-      shouldShowAutoplayPrompt,
     };
   }
   if (typeof document === "undefined") {
@@ -101,8 +95,6 @@
   let userPaused = false;
   let autoplayPending = false;
   let pausedForModal = false;
-  let promptDismissed = false;
-  let promptHideTimer = null;
   let unlockArmed = false;
   let sfxPreloadStarted = false;
   let lastCursorSfxAt = 0;
@@ -206,40 +198,6 @@
       );
       toggleBtn.title = playing ? "Pause" : "Play";
     }
-    syncAutoplayPrompt();
-  }
-
-  function syncAutoplayPrompt() {
-    const prompt = document.getElementById("autoplayPrompt");
-    if (!prompt) return;
-    const show = shouldShowAutoplayPrompt({ autoplayPending, playing, userPaused, promptDismissed });
-    if (show) {
-      if (promptHideTimer) {
-        clearTimeout(promptHideTimer);
-        promptHideTimer = null;
-      }
-      prompt.setAttribute("aria-hidden", "false");
-      if (!prompt.classList.contains("is-visible")) {
-        prompt.classList.add("is-visible");
-        void prompt.offsetWidth;
-        requestAnimationFrame(() => {
-          if (shouldShowAutoplayPrompt({ autoplayPending, playing, userPaused, promptDismissed })) {
-            prompt.classList.add("is-open");
-          }
-        });
-      } else {
-        prompt.classList.add("is-open");
-      }
-    } else {
-      prompt.classList.remove("is-open");
-      prompt.setAttribute("aria-hidden", "true");
-      if (prompt.classList.contains("is-visible") && !promptHideTimer) {
-        promptHideTimer = setTimeout(() => {
-          prompt.classList.remove("is-visible");
-          promptHideTimer = null;
-        }, 240);
-      }
-    }
   }
 
   function disarmUnlockListeners() {
@@ -252,7 +210,7 @@
   }
 
   function onFirstGesture(evt) {
-    if (evt && evt.target && evt.target.closest && evt.target.closest("#musicPlayer, #autoplayPrompt")) {
+    if (evt && evt.target && evt.target.closest && evt.target.closest("#musicPlayer")) {
       return;
     }
     if (autoplayPending && !userPaused) {
@@ -546,23 +504,6 @@
     if (toggleBtn) toggleBtn.addEventListener("click", toggle);
     if (prevBtn) prevBtn.addEventListener("click", () => skip(-1, true));
     if (nextBtn) nextBtn.addEventListener("click", () => skip(1, true));
-
-    const apEnableBtn = document.getElementById("apEnableBtn");
-    const apMuteBtn = document.getElementById("apMuteBtn");
-    if (apEnableBtn) {
-      apEnableBtn.addEventListener("click", () => {
-        promptDismissed = true;
-        startPlayback();
-        playSwitch(true);
-        updateUI();
-      });
-    }
-    if (apMuteBtn) {
-      apMuteBtn.addEventListener("click", () => {
-        promptDismissed = true;
-        pausePlayback();
-      });
-    }
 
     updateUI();
     // Attempt autoplay on load; if blocked, arm persistent first-gesture unlock.

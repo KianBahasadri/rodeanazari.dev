@@ -43,7 +43,6 @@ const {
   clampVolume,
   wrapTrackIndex,
   isPlaybackFresh,
-  shouldShowAutoplayPrompt,
 } = require(path.join(ROOT, "audio-fx.js"));
 
 function stateFromBits(bits) {
@@ -558,32 +557,9 @@ describe("audio-fx.js helpers and assets", () => {
     assert.ok(!/\.volume\s*=\s*0\s*;[\s\S]{0,120}\.play\(/.test(audioSrc), "must never start audio.play() at volume 0");
 
     const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-    assert.ok(html.includes('src="audio-fx.js?v=9"'), "index.html must load audio-fx.js?v=9");
+    assert.ok(html.includes('src="audio-fx.js?v=10"'), "index.html must load audio-fx.js?v=10");
     const introBlock = html.match(/\(function runIntro\(\)[\s\S]*?\}\)\(\);/);
     assert.ok(introBlock && introBlock[0].includes("playHeroDock({ allowResume: false })"), "runIntro must pass allowResume: false to playHeroDock");
-  });
-
-  it("wires the autoplay audio & video enable prompt with clean visibility gating", () => {
-    assert.equal(shouldShowAutoplayPrompt(null), false);
-    assert.equal(shouldShowAutoplayPrompt({ autoplayPending: true, playing: false, userPaused: false, promptDismissed: false }), true);
-    assert.equal(shouldShowAutoplayPrompt({ autoplayPending: false, playing: false, userPaused: false, promptDismissed: false }), false);
-    assert.equal(shouldShowAutoplayPrompt({ autoplayPending: true, playing: true, userPaused: false, promptDismissed: false }), false);
-    assert.equal(shouldShowAutoplayPrompt({ autoplayPending: true, playing: false, userPaused: true, promptDismissed: false }), false);
-    assert.equal(shouldShowAutoplayPrompt({ autoplayPending: true, playing: false, userPaused: false, promptDismissed: true }), false);
-
-    const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-    assert.ok(html.includes('id="autoplayPrompt"'));
-    assert.ok(html.includes('id="apEnableBtn"'));
-    assert.ok(html.includes('id="apMuteBtn"'));
-    assert.ok(html.includes("Enable audio &amp; video"));
-
-    const mobIdx = html.indexOf("@media (max-width: 760px)");
-    const mobBlock = html.slice(mobIdx, html.indexOf("</style>", mobIdx));
-    const apMob = mobBlock.match(/\.autoplay-prompt\s*\{[\s\S]*?\}/);
-    assert.ok(apMob && apMob[0].includes("top: 12px"), "mobile autoplay prompt must dock at top: 12px to avoid bottom banners");
-
-    const audioSrc = fs.readFileSync(path.join(ROOT, "audio-fx.js"), "utf8");
-    assert.ok(audioSrc.includes('closest("#musicPlayer, #autoplayPrompt")'), "onFirstGesture must ignore clicks inside #autoplayPrompt");
   });
 });
 
