@@ -12,7 +12,7 @@
 
   const SECRET_VIDEO_ID = "dQw4w9WgXcQ";
   const SECRET_WATCH_URL = `https://www.youtube.com/watch?v=${SECRET_VIDEO_ID}`;
-  const SECRET_EMBED_URL = `https://www.youtube-nocookie.com/embed/${SECRET_VIDEO_ID}?autoplay=1&rel=0`;
+  const SECRET_EMBED_URL = `https://www.youtube.com/embed/${SECRET_VIDEO_ID}?autoplay=1&rel=0&playsinline=1`;
 
   const SWITCH_NAMES = [
     "a0", "a1",
@@ -429,11 +429,27 @@
         out.push(gateSymbol("AND", gxM, s6AndY, "up", v.N6, s6Node2));
         out.push(passNode(gxM, s6NodeY, v.N6, s6Node2));
 
-        // Floating circular secret play output node
+        // Floating circular secret play output node (+ padlock badge while locked, beacon when unlocked)
+        const secretBadge = v.N6
+          ? `<circle class="mg-beacon" r="16"/>`
+          : (
+            `<g class="mg-lock-badge" transform="translate(15,-12)" aria-hidden="true">` +
+              `<circle class="lock-bg" r="9"/>` +
+              `<path class="lock-shackle" d="M -3 -1 V -3.6 A 3 3 0 0 1 3 -3.6 V -1"/>` +
+              `<rect class="lock-body" x="-4.5" y="-1" width="9" height="6.8" rx="1.6"/>` +
+              `<circle class="lock-hole" cx="0" cy="2.4" r="1.1"/>` +
+            `</g>`
+          );
+        const beacon = v.N6 ? secretBadge : "";
+        const lockBadge = v.N6 ? "" : secretBadge;
         out.push(
-          `<g class="mg-secret-node ${v.N6 ? "unlocked" : ""}" data-secret="1" transform="translate(${gxM},${secretY})" ${s6Node2}>` +
-            `<circle class="ring" r="16"/>` +
-            `<polygon points="-4,-6 7,0 -4,6"/>` +
+          `<g class="mg-secret-node ${v.N6 ? "unlocked" : "is-locked"}" data-secret="1" transform="translate(${gxM},${secretY})" ${s6Node2}>` +
+            `<g class="mg-secret-inner">` +
+              beacon +
+              `<circle class="ring" r="16"/>` +
+              `<polygon points="-4,-6 7,0 -4,6"/>` +
+              lockBadge +
+            `</g>` +
           `</g>`
         );
       }
@@ -531,7 +547,7 @@
         stroke-dasharray: 9 23;
         filter: drop-shadow(0 0 4px rgba(170, 255, 224, 0.9));
         pointer-events: none;
-        animation: mgFlowCurrent 0.72s linear infinite;
+        animation: mgFlowCurrent 1.15s linear infinite;
       }
       @keyframes mgFlowCurrent {
         from { stroke-dashoffset: 32; }
@@ -572,12 +588,75 @@
       }
 
       .mg-secret-node { cursor: pointer; pointer-events: auto; }
+      .mg-secret-node.is-locked { cursor: not-allowed; }
       .mg-secret-node circle.ring {
         fill: #0b0f14;
         stroke: #364b63;
         stroke-width: 1.8;
         transition: all .2s ease;
       }
+      .mg-secret-node.is-locked:hover circle.ring {
+        stroke: #f5b951;
+        filter: drop-shadow(0 0 8px rgba(245, 185, 81, 0.42));
+      }
+      .mg-secret-node.is-locked:hover polygon { fill: #f5b951; }
+      .mg-secret-node.is-locked:hover .mg-lock-badge {
+        animation: mgLockHover 0.45s ease-in-out;
+      }
+      .mg-secret-node.is-denied .mg-secret-inner {
+        animation: mgLockShake 0.42s ease;
+      }
+      .mg-secret-node.is-denied circle.ring {
+        stroke: #ff6b6b !important;
+        filter: drop-shadow(0 0 12px rgba(255, 107, 107, 0.65)) !important;
+      }
+      .mg-secret-node.is-denied .lock-bg { stroke: #ff6b6b; }
+      .mg-secret-node.is-denied .lock-body { fill: #ff6b6b; }
+      .mg-secret-node.is-denied .lock-shackle { stroke: #ff6b6b; }
+
+      .mg-lock-badge { transform-box: fill-box; transform-origin: center; }
+      .mg-lock-badge .lock-bg {
+        fill: #14110b;
+        stroke: #f5b951;
+        stroke-width: 1.4;
+      }
+      .mg-lock-badge .lock-shackle {
+        fill: none;
+        stroke: #f5b951;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+      }
+      .mg-lock-badge .lock-body { fill: #f5b951; }
+      .mg-lock-badge .lock-hole { fill: #14110b; }
+
+      .mg-beacon {
+        fill: none;
+        stroke: #3ddc97;
+        stroke-width: 2;
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: mgBeaconPulse 1.6s ease-out infinite;
+        pointer-events: none;
+      }
+      @keyframes mgBeaconPulse {
+        0%   { transform: scale(1); opacity: 0.85; }
+        100% { transform: scale(2.05); opacity: 0; }
+      }
+      @keyframes mgLockHover {
+        0%, 100% { transform: translate(15px, -12px) rotate(0deg); }
+        25%      { transform: translate(15px, -12px) rotate(-14deg); }
+        60%      { transform: translate(15px, -12px) rotate(12deg); }
+        85%      { transform: translate(15px, -12px) rotate(-6deg); }
+      }
+      @keyframes mgLockShake {
+        0%, 100% { transform: translateX(0); }
+        18%      { transform: translateX(-5px); }
+        36%      { transform: translateX(5px); }
+        54%      { transform: translateX(-4px); }
+        72%      { transform: translateX(4px); }
+        88%      { transform: translateX(-2px); }
+      }
+
       .mg-secret-node.unlocked circle.ring {
         fill: #3ddc97;
         stroke: #3ddc97;
@@ -588,6 +667,76 @@
         transition: fill .2s ease;
       }
       .mg-secret-node.unlocked polygon { fill: #07130e; }
+
+      /* Big pointer callout aiming at the unlocked play button */
+      .mg-callout {
+        position: fixed;
+        z-index: 850;
+        display: none;
+        align-items: center;
+        gap: 14px;
+        width: min(320px, calc(100vw - 88px));
+        padding: 16px 18px;
+        border-radius: 14px;
+        background: rgba(9, 17, 24, 0.94);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1.5px solid #3ddc97;
+        box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72), 0 0 32px rgba(61, 220, 151, 0.28);
+        color: #e6f4ee;
+        opacity: 0;
+        transform: translateY(8px) scale(0.96);
+        transition: opacity .24s ease, transform .24s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .mg-callout.is-visible { display: flex; }
+      .mg-callout.is-open { opacity: 1; transform: translateY(0) scale(1); }
+      .mg-callout-copy { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
+      .mg-callout-kicker {
+        font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+        font-size: .64rem;
+        font-weight: 700;
+        letter-spacing: .09em;
+        color: #3ddc97;
+      }
+      .mg-callout-title {
+        margin: 0;
+        font-family: "Chakra Petch", system-ui, sans-serif;
+        font-size: 1.38rem;
+        font-weight: 700;
+        line-height: 1.1;
+        color: #fff;
+      }
+      .mg-callout-sub {
+        margin: 0;
+        font-size: .82rem;
+        line-height: 1.35;
+        color: #b7c8d6;
+      }
+      .mg-callout-arrow {
+        font-size: 1.75rem;
+        font-weight: 800;
+        color: #3ddc97;
+        line-height: 1;
+        text-shadow: 0 0 14px rgba(61, 220, 151, 0.85);
+        animation: mgArrowNudge 0.85s ease-in-out infinite alternate;
+      }
+      @keyframes mgArrowNudge {
+        from { transform: translateX(-3px); }
+        to   { transform: translateX(6px); }
+      }
+      .mg-callout-close {
+        position: absolute;
+        top: 8px;
+        right: 9px;
+        background: transparent;
+        border: 0;
+        color: #8597ab;
+        font-size: 1rem;
+        line-height: 1;
+        cursor: pointer;
+        padding: 2px 4px;
+      }
+      .mg-callout-close:hover { color: #fff; }
 
       .mg-flow-tip {
         fill: #dcfff2;
@@ -712,10 +861,77 @@
       open() {
         window.PortfolioAudio?.pauseForModal();
         document.getElementById("mgModalVideo").innerHTML =
-          `<iframe src="${SECRET_EMBED_URL}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Secret video"></iframe>`;
+          `<iframe src="${SECRET_EMBED_URL}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen title="Secret video"></iframe>`;
         bg.classList.add("open");
       },
     };
+  }
+
+  function createUnlockCallout() {
+    const el = document.createElement("div");
+    el.className = "mg-callout";
+    el.id = "mgUnlockCallout";
+    el.setAttribute("role", "status");
+    el.innerHTML =
+      `<button type="button" class="mg-callout-close" aria-label="Dismiss callout">×</button>` +
+      `<div class="mg-callout-copy">` +
+        `<span class="mg-callout-kicker">CIRCUIT SOLVED // UNLOCKED</span>` +
+        `<h4 class="mg-callout-title">Secret Unlocked!</h4>` +
+        `<p class="mg-callout-sub">Click the glowing ▶ button to play the secret video.</p>` +
+      `</div>` +
+      `<span class="mg-callout-arrow" aria-hidden="true">→</span>`;
+    document.body.appendChild(el);
+
+    let activeTarget = null;
+    let hideTimer = null;
+
+    function position() {
+      if (!activeTarget || !el.classList.contains("is-visible")) return;
+      const tr = activeTarget.getBoundingClientRect();
+      const cw = el.offsetWidth || 300;
+      const ch = el.offsetHeight || 110;
+      const vw = document.documentElement.clientWidth || window.innerWidth;
+      const vh = document.documentElement.clientHeight || window.innerHeight;
+      const left = Math.max(12, Math.min(vw - cw - 12, Math.round(tr.left - cw - 18)));
+      const top = Math.max(14, Math.min(vh - ch - 14, Math.round(tr.top + tr.height / 2 - ch / 2)));
+      el.style.left = `${left}px`;
+      el.style.top = `${top}px`;
+    }
+
+    function hide() {
+      activeTarget = null;
+      el.classList.remove("is-open");
+      if (hideTimer) clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        el.classList.remove("is-visible");
+        hideTimer = null;
+      }, 240);
+    }
+
+    function show(targetEl) {
+      if (hideTimer) {
+        clearTimeout(hideTimer);
+        hideTimer = null;
+      }
+      activeTarget = targetEl;
+      if (typeof window.scrollTo === "function") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      el.classList.add("is-visible");
+      position();
+      requestAnimationFrame(() => {
+        position();
+        el.classList.add("is-open");
+      });
+      // Re-position after smooth scroll settles
+      setTimeout(position, 280);
+      setTimeout(position, 620);
+    }
+
+    el.querySelector(".mg-callout-close").addEventListener("click", hide);
+    window.addEventListener("scroll", position, { passive: true });
+    window.addEventListener("resize", position);
+    return { show, hide, updateTarget: (t) => { activeTarget = t; position(); } };
   }
 
   function init() {
@@ -726,6 +942,7 @@
 
     injectStyles();
     const modal = createModal();
+    const callout = createUnlockCallout();
 
     const state = {};
     for (const k of SWITCH_NAMES) state[k] = 0;
@@ -828,20 +1045,20 @@
 
       const maxLen = (arr) => arr.reduce((m, it) => Math.max(m, it.len), 0);
       const hasLeg2 = leg2Feeds.length > 0;
-      let leg1Dur = 420;
+      let leg1Dur = 780;
       let leg2Dur = 0;
-      let feedTotal = 420;
+      let feedTotal = 780;
       if (hasLeg2) {
         const l1 = maxLen(leg1Feeds);
         const l2 = maxLen(leg2Feeds);
         const totalL = Math.max(1, l1 + l2);
-        feedTotal = 480;
-        leg1Dur = Math.max(150, Math.min(240, Math.round(feedTotal * (l1 / totalL))));
+        feedTotal = 940;
+        leg1Dur = Math.max(280, Math.min(460, Math.round(feedTotal * (l1 / totalL))));
         leg2Dur = feedTotal - leg1Dur;
       }
 
-      const tHit = feedTotal - 60;
-      const totalDur = tHit + 480;
+      const tHit = feedTotal - 80;
+      const totalDur = tHit + 820;
 
       const updateFeedGroup = (group, p, active) => {
         const ep = easeOutCubic(p);
@@ -880,8 +1097,8 @@
           updateFeedGroup(leg2Feeds, p2, t > leg1Dur && t <= feedTotal);
         }
 
-        // Circuit Impact & Cascade Phase
-        const n1p = Math.max(0, Math.min(1, (t - tHit) / 220));
+        // Circuit Impact & Cascade Phase (slower, smoother Tron reveal)
+        const n1p = Math.max(0, Math.min(1, (t - tHit) / 360));
         for (const el of nodes1) {
           el.style.opacity = n1p.toFixed(3);
           if (n1p > 0 && n1p < 0.75) {
@@ -891,17 +1108,17 @@
           }
         }
 
-        const w1p = easeOutCubic((t - (tHit + 40)) / 240);
+        const w1p = easeOutCubic((t - (tHit + 80)) / 420);
         for (const item of innerWires1) {
           item.el.style.strokeDashoffset = `${(item.len * (1 - w1p)).toFixed(2)}`;
         }
 
-        const w2p = easeOutCubic((t - (tHit + 180)) / 240);
+        const w2p = easeOutCubic((t - (tHit + 320)) / 420);
         for (const item of innerWires2) {
           item.el.style.strokeDashoffset = `${(item.len * (1 - w2p)).toFixed(2)}`;
         }
 
-        const n2p = Math.max(0, Math.min(1, (t - (tHit + 240)) / 220));
+        const n2p = Math.max(0, Math.min(1, (t - (tHit + 420)) / 360));
         for (const el of nodes2) {
           el.style.opacity = n2p.toFixed(3);
           if (n2p > 0 && n2p < 0.75) {
@@ -968,8 +1185,19 @@
     }
 
     function handleClick(e) {
-      if (e.target.closest("[data-secret]")) {
-        if (evaluateCircuit(state).N6 === 1) modal.open();
+      const secretEl = e.target.closest("[data-secret]");
+      if (secretEl) {
+        if (evaluateCircuit(state).N6 === 1) {
+          callout.hide();
+          modal.open();
+        } else {
+          // Emphasize locked state with shake + amber/red flash
+          secretEl.classList.remove("is-denied");
+          void secretEl.getBoundingClientRect();
+          secretEl.classList.add("is-denied");
+          setTimeout(() => secretEl.classList.remove("is-denied"), 460);
+          window.PortfolioAudio?.playSwitch(false);
+        }
         return;
       }
 
@@ -990,7 +1218,10 @@
         hasCelebrated = true;
         window.PortfolioAudio?.playWin();
         render(0);
-        setTimeout(() => modal.open(), 280);
+        setTimeout(() => {
+          const target = right.querySelector('[data-secret="1"]');
+          if (target) callout.show(target);
+        }, 180);
         return;
       }
       render(0);

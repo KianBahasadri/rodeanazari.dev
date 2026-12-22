@@ -175,6 +175,26 @@ describe("margin-game.js circuit logic", () => {
     const flowCount = (svgOn.match(/class="mg-wire-flow"/g) || []).length;
     assert.ok(flowCount >= 4, `expected >= 4 flowing lit wires, got ${flowCount}`);
   });
+
+  it("shows padlock badge while locked, beacon when unlocked, and fixes YouTube embed referrer", () => {
+    const lockedV = evaluateCircuit(stateFromBits(new Array(12).fill(0)));
+    const lockedSvg = buildRightSvg(lockedV, 6, 180, 1400);
+    assert.ok(lockedSvg.includes("is-locked"), "locked secret node needs .is-locked");
+    assert.ok(lockedSvg.includes("mg-lock-badge"), "locked secret node needs padlock badge");
+    assert.ok(!lockedSvg.includes("mg-beacon"), "locked secret node must not beacon");
+
+    const wonV = evaluateCircuit(stateFromBits([0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1]));
+    const wonSvg = buildRightSvg(wonV, 6, 180, 1400);
+    assert.ok(wonSvg.includes("unlocked"), "solved secret node needs .unlocked");
+    assert.ok(wonSvg.includes("mg-beacon"), "solved secret node needs .mg-beacon");
+    assert.ok(!wonSvg.includes("mg-lock-badge"), "solved secret node must hide padlock badge");
+
+    const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+    const mgSrc = fs.readFileSync(path.join(ROOT, "margin-game.js"), "utf8");
+    assert.ok(html.includes('<meta name="referrer" content="strict-origin-when-cross-origin">'));
+    assert.ok(mgSrc.includes('referrerpolicy="strict-origin-when-cross-origin"'));
+    assert.ok(mgSrc.includes("https://www.youtube.com/embed/"));
+  });
 });
 
 describe("bg-circuit.js grid and routing helpers", () => {
