@@ -23,6 +23,21 @@
     "f0", "f1",
   ];
 
+  const WINNING_STATE = {
+    a0: 0, a1: 1,
+    b0: 1, b1: 1,
+    c0: 0, c1: 1,
+    d0: 1, d1: 1,
+    e0: 0, e1: 1,
+    f0: 0, f1: 1,
+  };
+
+  function parsePuzzleQuery(search) {
+    const p = new URLSearchParams(search || "").get("puzzle");
+    const norm = (p || "").trim().toLowerCase();
+    return { solve: norm === "solve" || norm === "solved" };
+  }
+
   // Pure-chain 6-stage coupled circuit (12 switches, all start at 0):
   //   - S1 starts with a downward AND gate (a0 & a1 -> N1)
   //   - 0 auto-passes on every newly unlocked stage
@@ -192,12 +207,12 @@
       const s2Node1 = `data-stage="2" data-role="node" data-step="1"`;
       const s2Node2 = `data-stage="2" data-role="node" data-step="2"`;
 
-      // N1 drops straight down into Stage 2's left XOR gate (gxL)
-      out.push(wire(`M ${gxM} ${s1NodeY} V ${s2GateTopY - 32} H ${gxL - 6} V ${s2GateTopY - 15.5}`, v.N1, s2Feed));
+      // N1 drops straight down and routes to Stage 2's left XOR gate ABOVE s2SwY (clear of b0/b1 pads)
+      out.push(wire(`M ${gxM} ${s1NodeY} V ${s2SwY - 24} H ${gxL - 6} V ${s2GateTopY - 15.5}`, v.N1, s2Feed));
 
-      // Switches b0, b1 for Stage 2 (distinct horizontal lanes, clamped inside W)
+      // Switches b0, b1 for Stage 2 (kept clear of gxM feed column, matching Stages 3/5/6)
       const b1X = clampSw(gxR + 12, W);
-      const b0X = Math.min(b1X - 26, Math.round(gxM + 6));
+      const b0X = Math.min(b1X - 26, gxR - 14);
 
       // b0 -> XOR (gxL) & OR (gxR) along upper lane (s2GateTopY - 26)
       out.push(wire(`M ${b0X} ${s2SwY} V ${s2GateTopY - 26} H ${gxL + 6} V ${s2GateTopY - 15.5}`, v.b0, s2Inner1));
@@ -470,6 +485,8 @@
     module.exports = {
       evaluateCircuit,
       SWITCH_NAMES,
+      WINNING_STATE,
+      parsePuzzleQuery,
       verticalCols,
       buildLeftSvg,
       buildBridgeSvg,
@@ -948,6 +965,12 @@
     for (const k of SWITCH_NAMES) state[k] = 0;
     let unlockedStage = 1;
     let hasCelebrated = false;
+    const puzzleQuery = parsePuzzleQuery(typeof window !== "undefined" ? window.location.search : "");
+    if (puzzleQuery.solve) {
+      for (const k of SWITCH_NAMES) state[k] = WINNING_STATE[k] ? 1 : 0;
+      unlockedStage = 6;
+      hasCelebrated = true;
+    }
     let activeAnimRaf = null;
     let activeAnimStage = 0;
 
@@ -1266,6 +1289,22 @@
     }
     render(0);
     recordShellSize();
+
+    if (puzzleQuery.solve) {
+      let attempts = 0;
+      const showSolvedCallout = () => {
+        attempts++;
+        if (document.documentElement.classList.contains("intro-active") && attempts < 34) {
+          setTimeout(showSolvedCallout, 180);
+          return;
+        }
+        const target = right.querySelector('[data-secret="1"]');
+        if (target && target.getBoundingClientRect().width > 0) {
+          callout.show(target);
+        }
+      };
+      setTimeout(showSolvedCallout, 200);
+    }
   }
 
   if (document.readyState === "loading") {

@@ -53,7 +53,7 @@
 
   /* Redesigned Header */
   header.site-header {
-    padding: 58px 0 40px;
+    padding: 58px 24px 40px;
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -1075,20 +1075,40 @@
 
   .pm-metrics {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(98px, 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
   }
   .pm-metric {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding: 8px 10px;
-    border-radius: 8px;
+    gap: 1px;
+    padding: 6px 10px;
+    border-radius: 7px;
     background: rgba(14, 24, 34, 0.8);
     border: 1px solid rgba(61, 220, 151, 0.24);
+    min-width: 0;
   }
-  .pm-m-lbl { font-size: .58rem; letter-spacing: .08em; color: var(--dim); }
-  .pm-m-val { font-size: .9rem; font-weight: 700; color: var(--accent); }
+  .pm-metric:last-child:nth-child(odd) {
+    grid-column: span 2;
+  }
+  .pm-m-lbl {
+    font-size: .58rem;
+    letter-spacing: .06em;
+    color: var(--dim);
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pm-m-val {
+    font-size: .86rem;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 
   .pm-desc { margin: 0; color: var(--text); font-size: .88rem; line-height: 1.48; }
   .pm-highlights {
@@ -1225,17 +1245,76 @@
     :root { --wrap-w: 948px; }
   }
   @media (max-width: 760px) {
+    .wrap { padding: 0 18px; }
     header.site-header {
       flex-direction: column;
-      padding: 40px 0 32px;
-      gap: 20px;
+      padding: 28px 18px 24px;
+      gap: 18px;
     }
-    .actions { align-items: flex-start; padding-top: 0; }
+    h1.hero-name {
+      font-size: clamp(2.3rem, 10.2vw, 3.05rem);
+      margin-bottom: 14px;
+    }
     .meta-sep { display: none; }
-    .meta-line { gap: 6px 14px; }
-    .grid { padding-bottom: 72px; }
-    .music-player { right: 12px; bottom: 12px; }
-    .vibe-banner { left: 12px; right: 12px; bottom: 62px; width: auto; max-width: none; }
+    .meta-line {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      margin-bottom: 10px;
+      font-size: .92rem;
+    }
+    .focus-line {
+      gap: 6px;
+      font-size: .75rem;
+    }
+    .focus-sep { display: none; }
+    .focus-tag {
+      padding: 3px 8px;
+      margin: 0;
+      background: rgba(18, 28, 39, 0.52);
+      border-color: rgba(56, 76, 98, 0.5);
+    }
+    .actions {
+      width: 100%;
+      align-items: flex-start;
+      padding-top: 0;
+      gap: 12px;
+    }
+    .social-row { gap: 10px; }
+    .icon-btn { width: 44px; height: 44px; }
+    .grid {
+      grid-template-columns: 1fr;
+      gap: 16px;
+      padding-bottom: 96px;
+    }
+    .music-player {
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      max-width: none;
+      padding: 8px 10px 8px 16px;
+      gap: 10px;
+      justify-content: space-between;
+      border-radius: 16px;
+    }
+    .mp-eq { height: 16px; gap: 2.5px; }
+    .mp-eq i { width: 3px; }
+    .mp-track {
+      flex: 1;
+      max-width: none;
+      font-size: .86rem;
+      font-weight: 500;
+    }
+    .mp-controls { gap: 6px; }
+    .mp-btn { width: 42px; height: 42px; }
+    .mp-btn svg { width: 18px; height: 18px; }
+    .vibe-banner {
+      left: 12px;
+      right: 12px;
+      bottom: 82px;
+      width: auto;
+      max-width: none;
+    }
   }
 </style>
 </head>
@@ -1387,7 +1466,7 @@
     renderFlashyProjects(projectsEl);
   </script>
   <script src="audio-fx.js?v=6"></script>
-  <script src="margin-game.js?v=9"></script>
+  <script src="margin-game.js?v=10"></script>
   <script src="bg-circuit.js?v=7"></script>
   <script>
     (function runIntro() {

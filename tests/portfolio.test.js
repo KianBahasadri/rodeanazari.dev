@@ -20,6 +20,8 @@ const {
 const {
   evaluateCircuit,
   SWITCH_NAMES,
+  WINNING_STATE,
+  parsePuzzleQuery,
   verticalCols,
   buildLeftSvg,
   buildBridgeSvg,
@@ -198,6 +200,153 @@ describe("margin-game.js circuit logic", () => {
     assert.ok(html.includes('<meta name="referrer" content="strict-origin-when-cross-origin">'));
     assert.ok(mgSrc.includes('referrerpolicy="strict-origin-when-cross-origin"'));
     assert.ok(mgSrc.includes("https://www.youtube.com/embed/"));
+  });
+
+  it("supports ?puzzle=solve query string pointing to the winning state", () => {
+    assert.equal(parsePuzzleQuery("?puzzle=solve").solve, true);
+    assert.equal(parsePuzzleQuery("?foo=1&puzzle=solved").solve, true);
+    assert.equal(parsePuzzleQuery("?puzzle=SOLVE").solve, true);
+    assert.equal(parsePuzzleQuery("").solve, false);
+    assert.equal(parsePuzzleQuery("?puzzle=reset").solve, false);
+    assert.equal(evaluateCircuit(WINNING_STATE).N6, 1);
+  });
+
+  it("has zero wire-to-pad, wire-to-gate, pad-to-pad, or close parallel wire collisions across all rails and widths", () => {
+    function parsePathSegments(d) {
+      const tokens = d.match(/[MVH]|-?\d+(?:\.\d+)?/g) || [];
+      const segs = [];
+      let i = 0; let x = 0; let y = 0; let cmd = "";
+      while (i < tokens.length) {
+        if (/^[MVH]$/.test(tokens[i])) cmd = tokens[i++];
+        if (cmd === "M") {
+          x = parseFloat(tokens[i++]);
+          y = parseFloat(tokens[i++]);
+        } else if (cmd === "V") {
+          const ny = parseFloat(tokens[i++]);
+          if (ny !== y) segs.push({ x1: x, y1: y, x2: x, y2: ny });
+          y = ny;
+        } else if (cmd === "H") {
+          const nx = parseFloat(tokens[i++]);
+          if (nx !== x) segs.push({ x1: x, y1: y, x2: nx, y2: y });
+          x = nx;
+        }
+      }
+      return { segs, start: segs.length ? { x: segs[0].x1, y: segs[0].y1 } : null, end: segs.length ? { x: segs[segs.length - 1].x2, y: segs[segs.length - 1].y2 } : null };
+    }
+
+    function ptInBox(pt, b, pad = 0.5) {
+      return pt && pt.x >= b.x1 - pad && pt.x <= b.x2 + pad && pt.y >= b.y1 - pad && pt.y <= b.y2 + pad;
+    }
+
+    function segIntersectsBox(s, b, inset = 0) {
+      const bx1 = b.x1 + inset, by1 = b.y1 + inset, bx2 = b.x2 - inset, by2 = b.y2 - inset;
+      const sx1 = Math.min(s.x1, s.x2), sx2 = Math.max(s.x1, s.x2);
+      const sy1 = Math.min(s.y1, s.y2), sy2 = Math.max(s.y1, s.y2);
+      return sx2 > bx1 && sx1 < bx2 && sy2 > by1 && sy1 < by2;
+    }
+
+    function boxesOverlap(a, b, tol = 0) {
+      return a.x2 - tol > b.x1 && a.x1 + tol < b.x2 && a.y2 - tol > b.y1 && a.y1 + tol < b.y2;
+    }
+
+    function auditSvg(svg, label) {
+      const pads = [];
+      for (const m of svg.matchAll(/<g class="mg-sw[^"]*" data-sw="([^"]+)" transform="translate\((-?[\d.]+),(-?[\d.]+)\)"/g)) {
+        const x = parseFloat(m[2]), y = parseFloat(m[3]);
+        pads.push({ name: m[1], x1: x, y1: y, x2: x + 22, y2: y + 22 });
+      }
+      const gates = [];
+      for (const m of svg.matchAll(/<g class="mg-gate[^"]*" transform="translate\((-?[\d.]+),(-?[\d.]+)\) rotate\((-?\d+)\)"/g)) {
+        const cx = parseFloat(m[1]), cy = parseFloat(m[2]), rot = parseInt(m[3], 10);
+        const hw = Math.abs(rot) === 90 ? 12 : 14;
+        const hh = Math.abs(rot) === 90 ? 14 : 12;
+        gates.push({ cx, cy, x1: cx - hw, y1: cy - hh, x2: cx + hw, y2: cy + hh });
+      }
+      const wires = [];
+      for (const m of svg.matchAll(/<path class="mg-wire(?:\s+hi)?" d="([^"]+)"/g)) {
+        const parsed = parsePathSegments(m[1]);
+        if (parsed.segs.length) wires.push({ d: m[1], ...parsed });
+      }
+
+      // Pad-pad, gate-gate, pad-gate overlaps
+      for (let i = 0; i < pads.length; i++) {
+        for (let j = i + 1; j < pads.length; j++) {
+          assert.ok(!boxesOverlap(pads[i], pads[j], 0), `${label}: pad overlap ${pads[i].name} vs ${pads[j].name}`);
+        }
+        for (const g of gates) {
+          assert.ok(!boxesOverlap(pads[i], g, 0), `${label}: pad ${pads[i].name} overlaps gate (${g.cx},${g.cy})`);
+        }
+      }
+      for (let i = 0; i < gates.length; i++) {
+        for (let j = i + 1; j < gates.length; j++) {
+          assert.ok(!boxesOverlap(gates[i], gates[j], 0), `${label}: gate overlap (${gates[i].cx},${gates[i].cy}) vs (${gates[j].cx},${gates[j].cy})`);
+        }
+      }
+
+      // Wire-through-pad (exempting wires whose start or end touches that pad)
+      for (const w of wires) {
+        for (const pad of pads) {
+          const isOwner = ptInBox(w.start, pad, 1) || ptInBox(w.end, pad, 1);
+          if (isOwner) continue;
+          for (const seg of w.segs) {
+            assert.ok(
+              !segIntersectsBox(seg, pad, 1),
+              `${label}: wire "${w.d}" cuts through pad "${pad.name}"`
+            );
+          }
+        }
+        // Wire-through-gate interior (exempting wire start/end at pins)
+        for (const g of gates) {
+          const touches = ptInBox(w.start, g, 4) || ptInBox(w.end, g, 4);
+          if (touches) continue;
+          for (const seg of w.segs) {
+            assert.ok(
+              !segIntersectsBox(seg, g, 2),
+              `${label}: wire "${w.d}" cuts through gate (${g.cx},${g.cy})`
+            );
+          }
+        }
+      }
+
+      // Parallel/collinear distinct wire spacing check (ignore identical shared bus segments)
+      const allSegs = [];
+      wires.forEach((w, wi) => w.segs.forEach((s) => allSegs.push({ ...s, wi })));
+      for (let i = 0; i < allSegs.length; i++) {
+        for (let j = i + 1; j < allSegs.length; j++) {
+          const a = allSegs[i], b = allSegs[j];
+          if (a.wi === b.wi) continue;
+          const aHoriz = a.y1 === a.y2, bHoriz = b.y1 === b.y2;
+          if (aHoriz && bHoriz) {
+            const dy = Math.abs(a.y1 - b.y1);
+            const ov = Math.min(Math.max(a.x1, a.x2), Math.max(b.x1, b.x2)) - Math.max(Math.min(a.x1, a.x2), Math.min(b.x1, b.x2));
+            if (ov >= 6 && dy > 0 && dy < 5) {
+              assert.fail(`${label}: horizontal wires too close (dy=${dy}px, overlap=${ov}px): y=${a.y1} vs y=${b.y1}`);
+            }
+          }
+          const aVert = a.x1 === a.x2, bVert = b.x1 === b.x2;
+          if (aVert && bVert) {
+            const dx = Math.abs(a.x1 - b.x1);
+            const ov = Math.min(Math.max(a.y1, a.y2), Math.max(b.y1, b.y2)) - Math.max(Math.min(a.y1, a.y2), Math.min(b.y1, b.y2));
+            if (ov >= 6 && dx > 0 && dx < 5) {
+              assert.fail(`${label}: vertical wires too close (dx=${dx}px, overlap=${ov}px): x=${a.x1} vs x=${b.x1}`);
+            }
+          }
+        }
+      }
+    }
+
+    const v = evaluateCircuit(WINNING_STATE);
+    for (const W of [136, 146, 172, 220, 400, 600]) {
+      for (const H of [900, 1400, 2000]) {
+        auditSvg(buildLeftSvg(v, 6, W, H), `Left W=${W} H=${H}`);
+        auditSvg(buildRightSvg(v, 6, W, H), `Right W=${W} H=${H}`);
+      }
+    }
+    for (const BW of [1260, 1440, 1920]) {
+      const rw = Math.round((BW - 1040) / 2 - 20);
+      const lc = verticalCols(rw);
+      auditSvg(buildBridgeSvg(v, 6, BW, 10 + lc.gxM, 10 + rw - 4, BW - 10 - rw + lc.gxM, BW - 10 - rw + lc.busSideX), `Bridge BW=${BW}`);
+    }
   });
 });
 
@@ -531,5 +680,25 @@ describe("project-showcase.js clean cards, large hover tooltip, and click-only m
     assert.ok(viewerImgBlock[0].includes("object-fit: contain"), ".pm-viewer img must use object-fit: contain");
     assert.ok(!viewerImgBlock[0].includes("object-fit: cover"), ".pm-viewer img must not crop with cover");
     assert.ok(html.includes(".pm-stage") && html.includes(".pm-nav"));
+  });
+
+  it("keeps header horizontal padding, 2-col nowrap modal metrics, and >=40px mobile music buttons", () => {
+    const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+    const hdrDesktop = html.match(/header\.site-header\s*\{[\s\S]*?\}/);
+    assert.ok(hdrDesktop && hdrDesktop[0].includes("padding: 58px 24px 40px"), "header desktop padding must keep 24px horizontal");
+
+    const metricsBlock = html.match(/\.pm-metrics\s*\{[\s\S]*?\}/);
+    assert.ok(metricsBlock && metricsBlock[0].includes("repeat(2, minmax(0, 1fr))"), ".pm-metrics must be 2 columns");
+    const lblBlock = html.match(/\.pm-m-lbl\s*\{[\s\S]*?\}/);
+    const valBlock = html.match(/\.pm-m-val\s*\{[\s\S]*?\}/);
+    assert.ok(lblBlock && lblBlock[0].includes("white-space: nowrap"), ".pm-m-lbl must stay single-line");
+    assert.ok(valBlock && valBlock[0].includes("white-space: nowrap"), ".pm-m-val must stay single-line");
+
+    const mobIdx = html.indexOf("@media (max-width: 760px)");
+    assert.ok(mobIdx > 0, "missing mobile @media block");
+    const mobBlock = html.slice(mobIdx, html.indexOf("</style>", mobIdx));
+    assert.ok(mobBlock.includes("padding: 28px 18px 24px"), "mobile header must keep 18px horizontal padding");
+    const btnMatch = mobBlock.match(/\.mp-btn\s*\{\s*width:\s*(\d+)px;\s*height:\s*(\d+)px;/);
+    assert.ok(btnMatch && parseInt(btnMatch[1], 10) >= 40 && parseInt(btnMatch[2], 10) >= 40, "mobile music buttons must be >=40px");
   });
 });
