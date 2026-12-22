@@ -701,7 +701,6 @@ describe("project-showcase.js clean cards, large hover tooltip, and click-only m
     const animatedRepos = [
       "ccsds-meteor-lrpt-receiver",
       "fpga-itch-orderbook",
-      "locationtransform",
       "DMA-Engine",
       "linux-latency-suite",
       "polytopia-engine",
@@ -713,8 +712,16 @@ describe("project-showcase.js clean cards, large hover tooltip, and click-only m
       assert.ok(sel.pip && !isAnimatedSrc(sel.pip.src), `${repo} pip must be static image`);
     }
 
+    const locDetail = getProjectDetail(byRepo("locationtransform"));
+    const locSel = selectCardMedia(locDetail.gallery, { noPip: locDetail.noCardPip });
+    assert.equal(locDetail.noCardPip, true, "locationtransform must hide redundant PiP inset");
+    assert.equal(locSel.mode, "single", "locationtransform should render full-bleed single animated GIF");
+    assert.ok(isAnimatedSrc(locSel.primary.src), "locationtransform primary must be animated .gif");
+
     assert.equal(selectCardMedia(getProjectDetail(byRepo("riscv-rv32i-tmr-core")).gallery).mode, "dual");
-    assert.equal(selectCardMedia(getProjectDetail(byRepo("serdes-lab")).gallery).mode, "dual");
+    const serdesSel = selectCardMedia(getProjectDetail(byRepo("serdes-lab")).gallery);
+    assert.equal(serdesSel.mode, "dual");
+    assert.ok(!serdesSel.primary.fit && !serdesSel.secondary.fit, "serdes-lab dual card split must fill edge-to-edge without contain letterbox");
     assert.equal(selectCardMedia(getProjectDetail(byRepo("Northstake")).gallery).mode, "single");
     assert.equal(selectCardMedia(getProjectDetail(byRepo("fpga-rs-core")).gallery).mode, "schematic");
   });
@@ -793,7 +800,7 @@ describe("project-showcase.js clean cards, large hover tooltip, and click-only m
     assert.ok(htmlBodyBlock && htmlBodyBlock[0].includes("scrollbar-width: none"), "html, body must set scrollbar-width: none");
     assert.ok(html.includes("html::-webkit-scrollbar") && html.includes("body::-webkit-scrollbar"), "must hide webkit page scrollbar");
     assert.ok(html.includes(".pm-body::-webkit-scrollbar") && html.includes(".pm-thumbs::-webkit-scrollbar"), "must hide webkit modal scrollbars");
-    assert.ok(html.includes('src="project-showcase.js?v=8"'), "index.html must load project-showcase.js?v=8");
+    assert.ok(html.includes('src="project-showcase.js?v=9"'), "index.html must load project-showcase.js?v=9");
 
     const pmNavBlock = html.match(/\.pm-nav\s*\{[\s\S]*?\}/);
     assert.ok(pmNavBlock && !pmNavBlock[0].includes("border-radius: 50%"), ".pm-nav must not be a soft rounded circle");

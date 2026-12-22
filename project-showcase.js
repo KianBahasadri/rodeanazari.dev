@@ -123,6 +123,7 @@
       cardTitle: "Real-Time Rust & WebAssembly Fourier Engine",
       category: "RUST · WASM",
       focus: ["software"],
+      noCardPip: true,
       tags: ["Rust", "WebAssembly", "TypeScript", "Fourier DFT"],
       metrics: [
         { label: "ENGINE", value: "Rust/WASM" },
@@ -137,7 +138,7 @@
       gallery: [
         { src: "images/locationtransform.webp", caption: "Fourier epicycle animation converging on Italy's border" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/locationtransform/main/docs/media/hero.gif", caption: "Live animated Fourier epicycles tracing geographic borders in Rust/WASM" },
-        { src: "https://raw.githubusercontent.com/RodeanAzari/locationtransform/main/docs/media/italy-islands.png", caption: "50-term multi-island decomposition: mainland, Sicily & Sardinia", pip: true },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/locationtransform/main/docs/media/italy-islands.png", caption: "50-term multi-island decomposition: mainland, Sicily & Sardinia" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/locationtransform/main/docs/media/paris-osm.png", caption: "OpenStreetMap boundary extraction and Fourier trace of Paris" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/locationtransform/main/docs/media/colorado-ringing.png", caption: "Gibbs ringing analysis on sharp rectangular borders (Colorado)" },
       ],
@@ -236,8 +237,8 @@
         "Measures rare post-FEC codeword error rates near 10⁻¹² and burst distributions far faster than software sim.",
       ],
       gallery: [
-        { src: "images/serdes-lab.webp", caption: "Hardware noise histogram across 7.2e12 samples on Artix-7", fit: "contain" },
-        { src: "https://raw.githubusercontent.com/RodeanAzari/serdes-lab/main/docs/media/2026-11-11_phase-c_ila-ffe-eye.png", caption: "Vivado ILA capture of the equalized PAM4 FFE eye diagram", fit: "contain" },
+        { src: "images/serdes-lab.webp", caption: "Hardware noise histogram across 7.2e12 samples on Artix-7", cardPosition: "left center" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/serdes-lab/main/docs/media/2026-11-11_phase-c_ila-ffe-eye.png", caption: "Vivado ILA capture of the equalized PAM4 FFE eye diagram", cardPosition: "right center" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/serdes-lab/main/docs/media/2026-11-11_phase-c_ber-hw-vs-model.png", caption: "Hardware FPGA BER vs. bit-exact Python model", fit: "contain" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/serdes-lab/main/docs/media/2026-11-05_phase-a_model-ber-waterfall.png", caption: "200 Gb/s PAM4 channel BER waterfall curve", fit: "contain" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/serdes-lab/main/docs/media/2026-11-05_phase-a_pulse-responses.png", caption: "Emulated IEEE 802.3dj backplane channel pulse responses", fit: "contain" },
@@ -437,10 +438,14 @@
     return /\.gif(?:[?#]|$)/i.test(src || "");
   }
 
-  function selectCardMedia(gallery) {
+  function selectCardMedia(gallery, opts) {
+    const options = opts || {};
     const imgItems = (Array.isArray(gallery) ? gallery : []).filter((g) => g && g.src);
     const animated = imgItems.find((g) => isAnimatedSrc(g.src));
     if (animated) {
+      if (options.noPip) {
+        return { mode: "single", primary: animated };
+      }
       const pip = imgItems.find((g) => g.pip && !isAnimatedSrc(g.src))
         || imgItems.find((g) => !isAnimatedSrc(g.src))
         || null;
@@ -986,7 +991,7 @@
       const media = document.createElement("div");
       media.className = "card-media";
 
-      const sel = selectCardMedia(d.gallery || []);
+      const sel = selectCardMedia(d.gallery || [], { noPip: d.noCardPip });
       if (sel.mode === "pip") {
         const pipWrap = document.createElement("div");
         pipWrap.className = "card-media-pip";
@@ -1031,12 +1036,14 @@
         im1.alt = d.displayTitle;
         im1.loading = "lazy";
         if (sel.primary.fit) im1.style.objectFit = sel.primary.fit;
+        if (sel.primary.cardPosition) im1.style.objectPosition = sel.primary.cardPosition;
 
         const im2 = document.createElement("img");
         im2.src = sel.secondary.src;
         im2.alt = "";
         im2.loading = "lazy";
         if (sel.secondary.fit) im2.style.objectFit = sel.secondary.fit;
+        if (sel.secondary.cardPosition) im2.style.objectPosition = sel.secondary.cardPosition;
         im2.addEventListener("error", () => {
           im2.remove();
           dual.classList.add("is-fallback");
@@ -1052,6 +1059,7 @@
         im.alt = d.displayTitle;
         im.loading = "lazy";
         if (sel.primary.fit) im.style.objectFit = sel.primary.fit;
+        if (sel.primary.cardPosition) im.style.objectPosition = sel.primary.cardPosition;
         single.appendChild(im);
         media.appendChild(single);
       } else {
