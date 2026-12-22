@@ -15,6 +15,8 @@ const {
   getProjectDetail,
   getProjectFocusKeys,
   wrapProjectIndex,
+  isAnimatedSrc,
+  selectCardMedia,
   computeTooltipPosition,
 } = require(path.join(ROOT, "project-showcase.js"));
 const {
@@ -540,6 +542,10 @@ describe("site icon assets and index.html wiring", () => {
       assert.ok(html.includes(linkToken), `index.html missing ${linkToken}`);
     }
     assert.ok(html.includes('<meta name="theme-color" content="#0b0f14">'));
+    assert.ok(html.includes('href="favicon.svg?v=2"'));
+    const svg = fs.readFileSync(path.join(ROOT, "favicon.svg"), "utf8");
+    const rectCount = (svg.match(/<rect\b/g) || []).length;
+    assert.equal(rectCount, 1, "favicon.svg must only have background rect (no IC pins/chip frame)");
   });
 });
 
@@ -636,12 +642,44 @@ describe("project-showcase.js clean cards, large hover tooltip, and click-only m
     assert.deepEqual(getProjectFocusKeys(byRepo("locationtransform")), []);
   });
 
-  it("wires the cookie-style vibe-coded projects gotcha banner in index.html", () => {
+  it("wires the cookie-style vibe-coded projects gotcha banner without dismiss controls", () => {
     const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
     assert.ok(html.includes('id="vibeBanner"'));
     assert.ok(html.includes('id="vibeHideBtn"'));
+    assert.ok(!html.includes('id="vbClose"'), "dismiss × button must be removed");
+    assert.ok(!html.includes('id="vbDismissBtn"'), "Dismiss button must be removed");
     assert.ok(html.includes("Click here to hide all vibe-coded projects."));
     assert.ok(html.includes("None of these projects are vibe-coded."));
+  });
+
+  it("uses animated GIFs as main card media with a static PiP overlay for animated repos", () => {
+    assert.equal(isAnimatedSrc("https://example.com/demo.gif"), true);
+    assert.equal(isAnimatedSrc("https://example.com/demo.GIF?v=2"), true);
+    assert.equal(isAnimatedSrc("images/foo.webp"), false);
+
+    const code = fs.readFileSync(path.join(ROOT, "projects.js"), "utf8");
+    const projects = vm.runInNewContext(`${code}\nPROJECTS;`);
+    const byRepo = (repo) => projects.find((p) => p.repo === repo || p.name === repo);
+
+    const animatedRepos = [
+      "ccsds-meteor-lrpt-receiver",
+      "fpga-itch-orderbook",
+      "locationtransform",
+      "DMA-Engine",
+      "linux-latency-suite",
+      "polytopia-engine",
+    ];
+    for (const repo of animatedRepos) {
+      const sel = selectCardMedia(getProjectDetail(byRepo(repo)).gallery);
+      assert.equal(sel.mode, "pip", `${repo} should use pip mode`);
+      assert.ok(isAnimatedSrc(sel.main.src), `${repo} main must be animated .gif`);
+      assert.ok(sel.pip && !isAnimatedSrc(sel.pip.src), `${repo} pip must be static image`);
+    }
+
+    assert.equal(selectCardMedia(getProjectDetail(byRepo("riscv-rv32i-tmr-core")).gallery).mode, "dual");
+    assert.equal(selectCardMedia(getProjectDetail(byRepo("serdes-lab")).gallery).mode, "dual");
+    assert.equal(selectCardMedia(getProjectDetail(byRepo("Northstake")).gallery).mode, "single");
+    assert.equal(selectCardMedia(getProjectDetail(byRepo("fpga-rs-core")).gallery).mode, "schematic");
   });
 
   it("wraps modal gallery indices, expands photo galleries, uses contain fit, and sets descriptive cardTitles", () => {

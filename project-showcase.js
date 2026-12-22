@@ -58,7 +58,7 @@
         "Includes C++ ground station tooling comparing FPGA output directly against SatDump reference frames.",
       ],
       gallery: [
-        { src: "images/ccsds-meteor-lrpt-receiver.webp", caption: "Outdoor snow capture setup: V-dipole, SAWbird+ LNA, RTL-SDR & Arty A7" },
+        { src: "images/ccsds-meteor-lrpt-receiver.webp", caption: "Outdoor snow capture setup: V-dipole, SAWbird+ LNA, RTL-SDR & Arty A7", pip: true },
         { src: "https://raw.githubusercontent.com/RodeanAzari/ccsds-meteor-lrpt-receiver/main/docs/media/2026-11-21_phase-e_msu-mr-board-vs-satdump.jpg", caption: "Meteor-M N2-4 MSU-MR satellite imagery: FPGA board vs. SatDump golden decode" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/ccsds-meteor-lrpt-receiver/main/docs/media/2026-11-23_phase-f_msu-mr-gs-image.jpg", caption: "Full decoded satellite pass rendered by the C++ ground station" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/ccsds-meteor-lrpt-receiver/main/docs/media/2026-11-24_phase-f_gs-view.gif", caption: "Live C++ ground station (gs-view) replaying the real pass from FPGA" },
@@ -85,7 +85,7 @@
         "Verified message-by-message against a Python golden model across a full trading day on real AAPL data.",
       ],
       gallery: [
-        { src: "images/fpga-itch-orderbook.webp", caption: "Bench setup: Rigol oscilloscope on Arty Pmod pins + live order book" },
+        { src: "images/fpga-itch-orderbook.webp", caption: "Bench setup: Rigol oscilloscope on Arty Pmod pins + live order book", pip: true },
         { src: "https://raw.githubusercontent.com/RodeanAzari/fpga-itch-orderbook/main/docs/media/2026-11-23_phase-e_scope-t2-t1-cursors.webp", caption: "Rigol oscilloscope cursors measuring hardware tick-to-trade latency (T2 − T1)" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/fpga-itch-orderbook/main/docs/media/2026-11-09_phase-d_board-full-day-bbo.gif", caption: "Live FPGA order book streaming AAPL's full trading day BBO" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/fpga-itch-orderbook/main/docs/media/2026-11-09_phase-d_board-vs-model-bbo-day.png", caption: "Full-day FPGA BBO trace overlaid against Python golden model" },
@@ -134,7 +134,7 @@
       gallery: [
         { src: "images/locationtransform.webp", caption: "Fourier epicycle animation converging on Italy's border" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/locationtransform/main/docs/media/hero.gif", caption: "Live animated Fourier epicycles tracing geographic borders in Rust/WASM" },
-        { src: "https://raw.githubusercontent.com/RodeanAzari/locationtransform/main/docs/media/italy-islands.png", caption: "50-term multi-island decomposition: mainland, Sicily & Sardinia" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/locationtransform/main/docs/media/italy-islands.png", caption: "50-term multi-island decomposition: mainland, Sicily & Sardinia", pip: true },
         { src: "https://raw.githubusercontent.com/RodeanAzari/locationtransform/main/docs/media/paris-osm.png", caption: "OpenStreetMap boundary extraction and Fourier trace of Paris" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/locationtransform/main/docs/media/colorado-ringing.png", caption: "Gibbs ringing analysis on sharp rectangular borders (Colorado)" },
       ],
@@ -158,7 +158,7 @@
       gallery: [
         { src: "images/DMA-Engine.webp", caption: "dmademo live benchmark suite inside the QEMU Linux guest" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/DMA-Engine/main/docs/imgs/dmademo-guest.gif", caption: "Animated QEMU guest run exercising all three DMA submission paths" },
-        { src: "https://raw.githubusercontent.com/RodeanAzari/DMA-Engine/main/docs/imgs/latency-by-size.png", caption: "p50 and p99 DMA latency across transfer sizes (host vs. guest)" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/DMA-Engine/main/docs/imgs/latency-by-size.png", caption: "p50 and p99 DMA latency across transfer sizes (host vs. guest)", pip: true, fit: "contain" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/DMA-Engine/main/docs/imgs/latency-hist-host.png", caption: "Host-side DMA completion latency histograms" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/DMA-Engine/main/docs/imgs/latency-hist-guest-sync.png", caption: "QEMU guest synchronous DMA latency histogram" },
       ],
@@ -180,7 +180,7 @@
         "Isolates hardware System Management Interrupt (SMI) spikes dwarfing software scheduling jitter.",
       ],
       gallery: [
-        { src: "images/linux-latency-suite-knobs.webp", caption: "Per-knob p99.9 latency deltas across idle and loaded runs", fit: "contain" },
+        { src: "images/linux-latency-suite-knobs.webp", caption: "Per-knob p99.9 latency deltas across idle and loaded runs", fit: "contain", pip: true },
         { src: "https://raw.githubusercontent.com/RodeanAzari/linux-latency-suite/main/docs/imgs/demo-smi.gif", caption: "hwgap catching a 2.09 ms hardware SMI stall live (56× normal jitter)", fit: "contain" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/linux-latency-suite/main/docs/imgs/demo-clock-guard.gif", caption: "clock_guard.py detecting and rejecting a thermally throttled cTDP run", fit: "contain" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/linux-latency-suite/main/docs/imgs/variance_vs_effect.png", caption: "Effect size vs. run-to-run reboot variance across kernel configs", fit: "contain" },
@@ -209,7 +209,7 @@
       gallery: [
         { src: "images/polytopia-engine.webp", caption: "PUCT agent (Xin Xi) match replay beating RHEA baseline" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/polytopia-engine/main/docs/media/2026-11-11-hero-puct-vs-rhea.gif", caption: "Animated match replay: PUCT agent conquering RHEA baseline" },
-        { src: "https://raw.githubusercontent.com/RodeanAzari/polytopia-engine/main/docs/media/2026-11-13-p3-headline-tuned.png", caption: "Tuned PUCT win rate against each baseline (Wilson 95% CI)", fit: "contain" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/polytopia-engine/main/docs/media/2026-11-13-p3-headline-tuned.png", caption: "Tuned PUCT win rate against each baseline (Wilson 95% CI)", fit: "contain", pip: true },
         { src: "https://raw.githubusercontent.com/RodeanAzari/polytopia-engine/main/docs/media/2026-11-10-baseline-round-robin.png", caption: "Round-robin baseline win-rate matrix", fit: "contain" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/polytopia-engine/main/docs/media/2026-11-08-sim-speed.png", caption: "Random-playout speed: C++20 simulator vs. Tribes", fit: "contain" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/polytopia-engine/main/docs/media/2026-11-08-replay-viewer.png", caption: "Interactive game-state replay viewer" },
@@ -430,6 +430,28 @@
     };
   }
 
+  function isAnimatedSrc(src) {
+    return /\.gif(?:[?#]|$)/i.test(src || "");
+  }
+
+  function selectCardMedia(gallery) {
+    const imgItems = (Array.isArray(gallery) ? gallery : []).filter((g) => g && g.src);
+    const animated = imgItems.find((g) => isAnimatedSrc(g.src));
+    if (animated) {
+      const pip = imgItems.find((g) => g.pip && !isAnimatedSrc(g.src))
+        || imgItems.find((g) => !isAnimatedSrc(g.src))
+        || null;
+      return { mode: "pip", main: animated, pip };
+    }
+    if (imgItems.length >= 2) {
+      return { mode: "dual", primary: imgItems[0], secondary: imgItems[1] };
+    }
+    if (imgItems.length === 1) {
+      return { mode: "single", primary: imgItems[0] };
+    }
+    return { mode: "schematic" };
+  }
+
   function wrapProjectIndex(index, delta, count) {
     if (count <= 0) return 0;
     return ((index + delta) % count + count) % count;
@@ -449,6 +471,8 @@
       getProjectDetail,
       getProjectFocusKeys,
       wrapProjectIndex,
+      isAnimatedSrc,
+      selectCardMedia,
       computeTooltipPosition,
     };
   }
@@ -953,21 +977,57 @@
       const media = document.createElement("div");
       media.className = "card-media";
 
-      const imgItems = (d.gallery || []).filter((g) => g.src);
-      if (imgItems.length >= 2) {
+      const sel = selectCardMedia(d.gallery || []);
+      if (sel.mode === "pip") {
+        const pipWrap = document.createElement("div");
+        pipWrap.className = "card-media-pip";
+
+        const mainImg = document.createElement("img");
+        mainImg.className = "card-pip-main";
+        mainImg.src = sel.main.src;
+        mainImg.alt = d.displayTitle;
+        mainImg.loading = "lazy";
+        if (sel.main.fit) mainImg.style.objectFit = sel.main.fit;
+        if (sel.pip) {
+          mainImg.addEventListener("error", () => {
+            mainImg.src = sel.pip.src;
+          }, { once: true });
+        }
+        pipWrap.appendChild(mainImg);
+
+        if (sel.pip) {
+          const inset = document.createElement("div");
+          inset.className = "card-pip-inset";
+          const pipImg = document.createElement("img");
+          pipImg.src = sel.pip.src;
+          pipImg.alt = "";
+          pipImg.loading = "lazy";
+          if (sel.pip.fit) {
+            pipImg.style.objectFit = sel.pip.fit;
+            inset.style.background = "#ffffff";
+          }
+          pipImg.addEventListener("error", () => {
+            inset.remove();
+          });
+          inset.appendChild(pipImg);
+          pipWrap.appendChild(inset);
+        }
+
+        media.appendChild(pipWrap);
+      } else if (sel.mode === "dual") {
         const dual = document.createElement("div");
         dual.className = "card-media-dual";
         const im1 = document.createElement("img");
-        im1.src = imgItems[0].src;
+        im1.src = sel.primary.src;
         im1.alt = d.displayTitle;
         im1.loading = "lazy";
-        if (imgItems[0].fit) im1.style.objectFit = imgItems[0].fit;
+        if (sel.primary.fit) im1.style.objectFit = sel.primary.fit;
 
         const im2 = document.createElement("img");
-        im2.src = imgItems[1].src;
+        im2.src = sel.secondary.src;
         im2.alt = "";
         im2.loading = "lazy";
-        if (imgItems[1].fit) im2.style.objectFit = imgItems[1].fit;
+        if (sel.secondary.fit) im2.style.objectFit = sel.secondary.fit;
         im2.addEventListener("error", () => {
           im2.remove();
           dual.classList.add("is-fallback");
@@ -975,14 +1035,14 @@
 
         dual.append(im1, im2);
         media.appendChild(dual);
-      } else if (imgItems.length === 1) {
+      } else if (sel.mode === "single") {
         const single = document.createElement("div");
         single.className = "card-media-single";
         const im = document.createElement("img");
-        im.src = imgItems[0].src;
+        im.src = sel.primary.src;
         im.alt = d.displayTitle;
         im.loading = "lazy";
-        if (imgItems[0].fit) im.style.objectFit = imgItems[0].fit;
+        if (sel.primary.fit) im.style.objectFit = sel.primary.fit;
         single.appendChild(im);
         media.appendChild(single);
       } else {
