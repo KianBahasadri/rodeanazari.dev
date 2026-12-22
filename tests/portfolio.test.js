@@ -533,7 +533,7 @@ describe("audio-fx.js helpers and assets", () => {
   });
 
   it("prevents stale queued intro SFX on blocked autoplay and bumps cache-bust versions", () => {
-    assert.equal(ASSET_VER, "3");
+    assert.equal(ASSET_VER, "4");
     assert.ok(MAX_RESUME_DELAY_MS > 0 && MAX_RESUME_DELAY_MS <= 300);
 
     assert.equal(isPlaybackFresh(1000, 1000), true);
@@ -557,7 +557,7 @@ describe("audio-fx.js helpers and assets", () => {
     assert.ok(!/\.volume\s*=\s*0\s*;[\s\S]{0,120}\.play\(/.test(audioSrc), "must never start audio.play() at volume 0");
 
     const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-    assert.ok(html.includes('src="audio-fx.js?v=7"'), "index.html must load audio-fx.js?v=7");
+    assert.ok(html.includes('src="audio-fx.js?v=8"'), "index.html must load audio-fx.js?v=8");
     const introBlock = html.match(/\(function runIntro\(\)[\s\S]*?\}\)\(\);/);
     assert.ok(introBlock && introBlock[0].includes("playHeroDock({ allowResume: false })"), "runIntro must pass allowResume: false to playHeroDock");
   });

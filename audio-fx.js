@@ -21,7 +21,7 @@
   ];
 
   const MUSIC_SRC = TRACKS[0].src;
-  const ASSET_VER = "3";
+  const ASSET_VER = "4";
   const withVer = (src) => `${src}?v=${ASSET_VER}`;
 
   const SFX_FILES = {
@@ -402,9 +402,9 @@
     const rate = 2100 / Math.max(800, durationMs || 2100);
     playSample("scanline", {
       allowResume: false,
-      volume: 0.95,
+      volume: 0.55,
       rate,
-      fallback: () => playTone(146.83, 587.33, Math.max(0.4, (durationMs || 2100) / 1000) * 0.9, "sawtooth", 0.18, 0),
+      fallback: () => playTone(146.83, 440, Math.max(0.4, (durationMs || 2100) / 1000) * 0.9, "triangle", 0.12, 0),
     });
   }
 
