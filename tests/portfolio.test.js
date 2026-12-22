@@ -9,8 +9,8 @@ const vm = require("node:vm");
 const ROOT = path.resolve(__dirname, "..");
 const {
   PROJECT_DETAILS,
-  SLIDE_DIRS,
-  pickSlideDirection,
+  HOVER_OPEN_DELAY_MS,
+  HOVER_LEAVE_DELAY_MS,
   getProjectDetail,
 } = require(path.join(ROOT, "project-showcase.js"));
 const {
@@ -351,26 +351,20 @@ describe("audio-fx.js helpers and assets", () => {
   });
 });
 
-describe("project-showcase.js flashy cards and techno modal", () => {
-  it("picks valid slide directions from all 4 sides without repeating the last side", () => {
-    assert.deepEqual(SLIDE_DIRS, ["left", "right", "top", "bottom"]);
-    for (const prev of SLIDE_DIRS) {
-      for (const r of [0, 0.34, 0.67, 0.99]) {
-        const picked = pickSlideDirection(prev, () => r);
-        assert.ok(SLIDE_DIRS.includes(picked), `invalid dir ${picked}`);
-        assert.notEqual(picked, prev, `must not repeat ${prev}`);
-      }
-    }
+describe("project-showcase.js clean cards and wide hover pop-up", () => {
+  it("exports positive hover open and leave delays", () => {
+    assert.ok(HOVER_OPEN_DELAY_MS > 0);
+    assert.ok(HOVER_LEAVE_DELAY_MS > 0);
   });
 
-  it("provides verified detail metadata for all 12 projects", () => {
+  it("provides clean titles without MOD codes and full metadata for all 12 projects", () => {
     const code = fs.readFileSync(path.join(ROOT, "projects.js"), "utf8");
     const projects = vm.runInNewContext(`${code}\nPROJECTS;`);
     assert.equal(Object.keys(PROJECT_DETAILS).length, 12);
     for (const p of projects) {
       const d = getProjectDetail(p);
-      assert.ok(d.code && d.code.startsWith("MOD-"), `bad code for ${p.name}`);
-      assert.ok(d.displayTitle && d.displayTitle.length > 0);
+      assert.equal(d.code, undefined, `must not include MOD code for ${p.name}`);
+      assert.ok(d.displayTitle && d.displayTitle.length > 0 && !d.displayTitle.includes("//"), `bad title for ${p.name}`);
       assert.ok(d.category && d.category.length > 0);
       assert.ok(Array.isArray(d.tags) && d.tags.length >= 2, `need >=2 tags for ${p.name}`);
       assert.ok(Array.isArray(d.metrics) && d.metrics.length >= 2, `need >=2 metrics for ${p.name}`);

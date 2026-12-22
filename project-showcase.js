@@ -1,5 +1,5 @@
-// Flashy dual-image project cards (zero description clutter) + techno electronic-themed
-// modal that slides in from a randomly chosen screen edge (left / right / top / bottom).
+// Clean dual-image project cards (no MOD codes, no INSPECT clutter, no descriptions)
+// + smooth wide 2-column techno pop-up on hover (with intent delay) or click.
 // Keeps upstream projects.js completely untouched.
 //
 // Exports pure helpers when loaded in Node for characterization tests.
@@ -7,27 +7,13 @@
 (function () {
   "use strict";
 
-  const SLIDE_DIRS = ["left", "right", "top", "bottom"];
-  const DIR_LABELS = {
-    left: "← LEFT",
-    right: "→ RIGHT",
-    top: "↑ TOP",
-    bottom: "↓ BOTTOM",
-  };
-
-  function pickSlideDirection(lastDir, rng) {
-    const rand = typeof rng === "function" ? rng : Math.random;
-    const choices = SLIDE_DIRS.filter((d) => d !== lastDir);
-    const pool = choices.length ? choices : SLIDE_DIRS;
-    const idx = Math.floor(Math.max(0, Math.min(0.999999, rand())) * pool.length);
-    return pool[idx];
-  }
+  const HOVER_OPEN_DELAY_MS = 260;
+  const HOVER_LEAVE_DELAY_MS = 240;
 
   // Verified project telemetry & dual-image galleries curated from Rodean's repos/READMEs.
   const PROJECT_DETAILS = {
     "riscv-rv32i-tmr-core": {
-      code: "MOD-01",
-      displayTitle: "RISC-V SoC // Doom & LLM",
+      displayTitle: "RISC-V CPU (Doom + AI)",
       category: "FPGA · ASIC · ML",
       tags: ["SystemVerilog", "RV32IM", "TMR Fault-Tol", "Sky130 GDSII"],
       metrics: [
@@ -48,8 +34,7 @@
       ],
     },
     "ccsds-meteor-lrpt-receiver": {
-      code: "MOD-02",
-      displayTitle: "Meteor-M LRPT Receiver",
+      displayTitle: "Weather Satellite Receiver",
       category: "FPGA · RF / DSP",
       tags: ["SystemVerilog", "72k OQPSK", "CCSDS FEC", "C++ Ground Stn"],
       metrics: [
@@ -68,8 +53,7 @@
       ],
     },
     "fpga-itch-orderbook": {
-      code: "MOD-03",
-      displayTitle: "FPGA ITCH Order Book",
+      displayTitle: "FPGA Market Order Book",
       category: "FPGA · HFT",
       tags: ["SystemVerilog", "NASDAQ ITCH 5.0", "Ethernet/UDP", "BRAM"],
       metrics: [
@@ -88,7 +72,6 @@
       ],
     },
     Northstake: {
-      code: "MOD-04",
       displayTitle: "Northstake",
       category: "WEB · SAAS",
       tags: ["Construction Tech", "Tender Analysis", "Compliance", "Web App"],
@@ -107,7 +90,6 @@
       ],
     },
     locationtransform: {
-      code: "MOD-05",
       displayTitle: "Location Transform",
       category: "RUST · WASM",
       tags: ["Rust", "WebAssembly", "TypeScript", "Fourier DFT"],
@@ -127,8 +109,7 @@
       ],
     },
     "DMA-Engine": {
-      code: "MOD-06",
-      displayTitle: "PCIe DMA Engine",
+      displayTitle: "Linux PCIe DMA Driver",
       category: "LINUX KERNEL",
       tags: ["C", "Linux Driver", "QEMU PCIe", "MSI / BAR0"],
       metrics: [
@@ -147,8 +128,7 @@
       ],
     },
     "linux-latency-suite": {
-      code: "MOD-07",
-      displayTitle: "Linux Latency Suite",
+      displayTitle: "Linux Latency Analyzer",
       category: "LINUX · RT",
       tags: ["C Harness", "PREEMPT_RT", "SMI Analysis", "Kernel Tuning"],
       metrics: [
@@ -167,8 +147,7 @@
       ],
     },
     "polytopia-engine": {
-      code: "MOD-08",
-      displayTitle: "Polytopia Engine",
+      displayTitle: "Polytopia Strategy AI",
       category: "C++ · AI / MCTS",
       tags: ["C++20", "MCTS / PUCT", "Self-Play", "4X Simulator"],
       metrics: [
@@ -187,8 +166,7 @@
       ],
     },
     "serdes-lab": {
-      code: "MOD-09",
-      displayTitle: "200G SerDes Lab",
+      displayTitle: "200G SerDes FPGA Lab",
       category: "FPGA · SERDES",
       tags: ["SystemVerilog", "PAM4 802.3dj", "KP4 FEC", "Arty A7"],
       metrics: [
@@ -207,8 +185,7 @@
       ],
     },
     "fpga-rs-core": {
-      code: "MOD-10",
-      displayTitle: "Reed-Solomon Core",
+      displayTitle: "Reed-Solomon Error Decoder",
       category: "RTL IP · FEC",
       tags: ["SystemVerilog", "CCSDS RS(255,223)", "KP4 RS(544,514)", "1 sym/clk"],
       metrics: [
@@ -227,8 +204,7 @@
       ],
     },
     "fpga-eth-core": {
-      code: "MOD-11",
-      displayTitle: "FPGA Ethernet Core",
+      displayTitle: "FPGA Ethernet & UDP Core",
       category: "RTL IP · NET",
       tags: ["SystemVerilog", "10/100 MAC", "UDP Stack", "MII"],
       metrics: [
@@ -247,8 +223,7 @@
       ],
     },
     "tb-common": {
-      code: "MOD-12",
-      displayTitle: "tb-common",
+      displayTitle: "FPGA Verification Toolkit",
       category: "VERIFICATION",
       tags: ["Python", "cocotb", "AXI4-Stream", "Scoreboard"],
       metrics: [
@@ -272,7 +247,6 @@
     const key = project && (project.repo || project.name);
     if (key && PROJECT_DETAILS[key]) return PROJECT_DETAILS[key];
     return {
-      code: "MOD-XX",
       displayTitle: (project && project.name) || "Project",
       category: "HARDWARE · SW",
       tags: ["Project"],
@@ -354,16 +328,39 @@
   }
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { PROJECT_DETAILS, SLIDE_DIRS, pickSlideDirection, getProjectDetail };
+    module.exports = {
+      PROJECT_DETAILS,
+      HOVER_OPEN_DELAY_MS,
+      HOVER_LEAVE_DELAY_MS,
+      getProjectDetail,
+    };
   }
   if (typeof document === "undefined") {
     return;
   }
 
   let modalEls = null;
-  let lastSlideDir = null;
   let closeTimer = null;
+  let hoverOpenTimer = null;
+  let leaveTimer = null;
+  let openedViaHover = false;
+  let enteredShell = false;
+  let openAnchor = null;
   let lastTriggerEl = null;
+
+  function clearHoverOpenTimer() {
+    if (hoverOpenTimer) {
+      clearTimeout(hoverOpenTimer);
+      hoverOpenTimer = null;
+    }
+  }
+
+  function clearLeaveTimer() {
+    if (leaveTimer) {
+      clearTimeout(leaveTimer);
+      leaveTimer = null;
+    }
+  }
 
   function ensureModal() {
     if (modalEls) return modalEls;
@@ -373,32 +370,29 @@
     backdrop.id = "projectModalBackdrop";
     backdrop.setAttribute("aria-hidden", "true");
     backdrop.innerHTML =
-      `<div class="pm-shell" id="projectModalShell" role="dialog" aria-modal="true" aria-labelledby="pmTitle" data-dir="left">` +
+      `<div class="pm-shell" id="projectModalShell" role="dialog" aria-modal="true" aria-labelledby="pmTitle">` +
         `<div class="pm-head">` +
           `<div class="pm-head-left">` +
             `<span class="pm-led" aria-hidden="true"></span>` +
-            `<span class="pm-code mono" id="pmCode">MOD-01</span>` +
-            `<span class="pm-sep" aria-hidden="true">//</span>` +
             `<span class="pm-cat mono" id="pmCat">FPGA</span>` +
           `</div>` +
-          `<div class="pm-head-right">` +
-            `<span class="pm-vector mono" id="pmVector">VECTOR ← LEFT</span>` +
-            `<button type="button" class="pm-close mono" id="pmClose" aria-label="Close project modal">ESC ×</button>` +
-          `</div>` +
+          `<button type="button" class="pm-close mono" id="pmClose" aria-label="Close project popup">ESC ×</button>` +
         `</div>` +
-        `<div class="pm-scroll">` +
-          `<div class="pm-hero">` +
+        `<div class="pm-body" id="pmBody">` +
+          `<div class="pm-col-media">` +
+            `<div class="pm-viewer" id="pmViewer"></div>` +
+            `<p class="pm-caption mono" id="pmCaption"></p>` +
+            `<div class="pm-thumbs" id="pmThumbs"></div>` +
+          `</div>` +
+          `<div class="pm-col-info">` +
             `<h2 class="pm-title" id="pmTitle"></h2>` +
             `<div class="pm-tags mono" id="pmTags"></div>` +
+            `<div class="pm-metrics" id="pmMetrics"></div>` +
+            `<p class="pm-desc" id="pmDesc"></p>` +
+            `<ul class="pm-highlights" id="pmHighlights"></ul>` +
+            `<div class="pm-foot" id="pmFoot"></div>` +
           `</div>` +
-          `<div class="pm-viewer" id="pmViewer"></div>` +
-          `<p class="pm-caption mono" id="pmCaption"></p>` +
-          `<div class="pm-thumbs" id="pmThumbs"></div>` +
-          `<div class="pm-metrics" id="pmMetrics"></div>` +
-          `<p class="pm-desc" id="pmDesc"></p>` +
-          `<ul class="pm-highlights" id="pmHighlights"></ul>` +
         `</div>` +
-        `<div class="pm-foot" id="pmFoot"></div>` +
       `</div>`;
 
     document.body.appendChild(backdrop);
@@ -406,7 +400,35 @@
     const shell = backdrop.querySelector("#projectModalShell");
     const closeBtn = backdrop.querySelector("#pmClose");
 
-    closeBtn.addEventListener("click", closeProjectModal);
+    shell.addEventListener("mouseenter", () => {
+      enteredShell = true;
+      clearLeaveTimer();
+    });
+    shell.addEventListener("mouseleave", () => {
+      if (openedViaHover) {
+        clearLeaveTimer();
+        leaveTimer = setTimeout(() => {
+          closeProjectModal();
+        }, HOVER_LEAVE_DELAY_MS);
+      }
+    });
+    shell.addEventListener("click", () => {
+      // Interacting inside pins the pop-up comfortably open
+      openedViaHover = false;
+      clearLeaveTimer();
+    });
+
+    backdrop.addEventListener("mousemove", (e) => {
+      if (!openedViaHover || enteredShell || !openAnchor) return;
+      if (Math.hypot(e.clientX - openAnchor.x, e.clientY - openAnchor.y) > 96) {
+        closeProjectModal();
+      }
+    });
+
+    closeBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeProjectModal();
+    });
     backdrop.addEventListener("click", (e) => {
       if (e.target === backdrop) closeProjectModal();
     });
@@ -420,9 +442,7 @@
       backdrop,
       shell,
       closeBtn,
-      code: backdrop.querySelector("#pmCode"),
       cat: backdrop.querySelector("#pmCat"),
-      vector: backdrop.querySelector("#pmVector"),
       title: backdrop.querySelector("#pmTitle"),
       tags: backdrop.querySelector("#pmTags"),
       viewer: backdrop.querySelector("#pmViewer"),
@@ -451,24 +471,27 @@
     els.caption.style.display = item.caption ? "" : "none";
   }
 
-  function openProjectModal(idx) {
+  function openProjectModal(idx, opts) {
     if (typeof PROJECTS === "undefined" || !PROJECTS[idx]) return;
+    const options = opts || {};
+    const viaHover = Boolean(options.viaHover);
     const p = PROJECTS[idx];
     const d = getProjectDetail(p);
     const els = ensureModal();
 
+    clearHoverOpenTimer();
+    clearLeaveTimer();
     if (closeTimer) {
       clearTimeout(closeTimer);
       closeTimer = null;
     }
 
+    openedViaHover = viaHover;
+    enteredShell = false;
+    openAnchor = options.anchor || null;
     lastTriggerEl = document.activeElement;
-    const dir = pickSlideDirection(lastSlideDir);
-    lastSlideDir = dir;
 
-    els.code.textContent = d.code;
     els.cat.textContent = d.category;
-    els.vector.textContent = `VECTOR ${DIR_LABELS[dir]}`;
     els.title.textContent = d.displayTitle;
 
     els.tags.innerHTML = "";
@@ -499,7 +522,10 @@
             im.alt = "";
             btn.appendChild(im);
           }
-          btn.addEventListener("click", () => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openedViaHover = false;
+            clearLeaveTimer();
             renderGalleryItem(els, item, p.name);
             for (const b of els.thumbs.querySelectorAll(".pm-thumb")) b.classList.remove("is-active");
             btn.classList.add("is-active");
@@ -550,33 +576,43 @@
       els.foot.appendChild(secBtn);
     }
 
-    // Set off-screen origin direction BEFORE activating transition
     els.backdrop.classList.remove("is-open");
-    els.shell.setAttribute("data-dir", dir);
     els.backdrop.classList.add("is-visible");
     els.backdrop.setAttribute("aria-hidden", "false");
     void els.shell.offsetWidth;
 
     requestAnimationFrame(() => {
       els.backdrop.classList.add("is-open");
-      els.closeBtn.focus({ preventScroll: true });
+      if (!viaHover) {
+        els.closeBtn.focus({ preventScroll: true });
+      }
     });
 
-    window.PortfolioAudio?.playHeroDock();
+    if (viaHover) {
+      window.PortfolioAudio?.playSectionReveal();
+    } else {
+      window.PortfolioAudio?.playHeroDock();
+    }
   }
 
   function closeProjectModal() {
+    clearHoverOpenTimer();
+    clearLeaveTimer();
     if (!modalEls || !modalEls.backdrop.classList.contains("is-visible")) return;
+    const wasHover = openedViaHover;
+    openedViaHover = false;
+    enteredShell = false;
+    openAnchor = null;
     modalEls.backdrop.classList.remove("is-open");
     modalEls.backdrop.setAttribute("aria-hidden", "true");
     window.PortfolioAudio?.playSwitch(false);
     closeTimer = setTimeout(() => {
       modalEls.backdrop.classList.remove("is-visible");
-      if (lastTriggerEl && typeof lastTriggerEl.focus === "function") {
+      if (!wasHover && lastTriggerEl && typeof lastTriggerEl.focus === "function") {
         lastTriggerEl.focus({ preventScroll: true });
       }
       closeTimer = null;
-    }, 340);
+    }, 240);
   }
 
   function renderFlashyProjects(container) {
@@ -589,7 +625,7 @@
       card.type = "button";
       card.className = "card";
       card.setAttribute("data-project-idx", String(idx));
-      card.setAttribute("aria-label", `Inspect ${d.displayTitle}`);
+      card.setAttribute("aria-label", d.displayTitle);
 
       const media = document.createElement("div");
       media.className = "card-media";
@@ -600,7 +636,7 @@
         dual.className = "card-media-dual";
         const im1 = document.createElement("img");
         im1.src = imgItems[0].src;
-        im1.alt = p.name;
+        im1.alt = d.displayTitle;
         im1.loading = "lazy";
         if (imgItems[0].fit) im1.style.objectFit = imgItems[0].fit;
 
@@ -621,7 +657,7 @@
         single.className = "card-media-single";
         const im = document.createElement("img");
         im.src = imgItems[0].src;
-        im.alt = p.name;
+        im.alt = d.displayTitle;
         im.loading = "lazy";
         if (imgItems[0].fit) im.style.objectFit = imgItems[0].fit;
         single.appendChild(im);
@@ -632,12 +668,6 @@
         sch.innerHTML = schematicSvg(d.schematicType || "tb");
         media.appendChild(sch);
       }
-
-      // Corner HUD badges
-      const codePill = document.createElement("span");
-      codePill.className = "card-code mono";
-      codePill.textContent = d.code;
-      media.appendChild(codePill);
 
       if (p.inProgress) {
         const wip = document.createElement("span");
@@ -651,7 +681,7 @@
         media.appendChild(live);
       }
 
-      // Flashy nameplate — ZERO description text!
+      // Clean nameplate — zero MOD codes, zero INSPECT text, zero description clutter
       const plate = document.createElement("div");
       plate.className = "card-plate";
 
@@ -659,16 +689,28 @@
       title.className = "card-title";
       title.textContent = d.displayTitle;
 
-      const foot = document.createElement("div");
-      foot.className = "card-foot mono";
-      foot.innerHTML =
-        `<span class="card-cat">${d.category}</span>` +
-        `<span class="card-open">INSPECT ↗</span>`;
+      const cat = document.createElement("span");
+      cat.className = "card-cat mono";
+      cat.textContent = d.category;
 
-      plate.append(title, foot);
+      plate.append(title, cat);
       card.append(media, plate);
 
-      card.addEventListener("click", () => openProjectModal(idx));
+      card.addEventListener("mouseenter", (e) => {
+        if (document.documentElement.classList.contains("intro-active")) return;
+        clearHoverOpenTimer();
+        const anchor = { x: e.clientX, y: e.clientY };
+        hoverOpenTimer = setTimeout(() => {
+          openProjectModal(idx, { viaHover: true, anchor });
+        }, HOVER_OPEN_DELAY_MS);
+      });
+      card.addEventListener("mouseleave", () => {
+        clearHoverOpenTimer();
+      });
+      card.addEventListener("click", () => {
+        clearHoverOpenTimer();
+        openProjectModal(idx, { viaHover: false });
+      });
       container.appendChild(card);
     });
   }
