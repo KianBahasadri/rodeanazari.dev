@@ -102,7 +102,11 @@
 
   function wire(d, val, attrs) {
     const extra = attrs ? ` ${attrs}` : "";
-    return `<path class="mg-wire ${val ? "hi" : ""}" d="${d}"${extra}/>`;
+    const base = `<path class="mg-wire ${val ? "hi" : ""}" d="${d}"${extra}/>`;
+    if (!val) return base;
+    const stageMatch = attrs && attrs.match(/data-stage="\d+"/);
+    const flowAttrs = stageMatch ? ` ${stageMatch[0]} data-role="flow"` : "";
+    return `${base}<path class="mg-wire-flow" d="${d}"${flowAttrs}/>`;
   }
 
   function junction(x, y, val, r, attrs) {
@@ -518,6 +522,21 @@
         stroke: #3ddc97;
         filter: drop-shadow(0 0 3.5px rgba(61, 220, 151, 0.6));
       }
+      .mg-wire-flow {
+        fill: none;
+        stroke: #c8ffea;
+        stroke-width: 2.1;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 9 23;
+        filter: drop-shadow(0 0 4px rgba(170, 255, 224, 0.9));
+        pointer-events: none;
+        animation: mgFlowCurrent 0.72s linear infinite;
+      }
+      @keyframes mgFlowCurrent {
+        from { stroke-dashoffset: 32; }
+        to   { stroke-dashoffset: 0; }
+      }
 
       .mg-gate-body {
         fill: #0b0f14;
@@ -757,6 +776,7 @@
       const innerWires2 = [];
       const nodes1 = [];
       const nodes2 = [];
+      const flows = [];
 
       const prepWire = (el) => {
         let len = 0;
@@ -791,6 +811,9 @@
           const item = prepWire(el);
           if (step === "2") innerWires2.push(item);
           else innerWires1.push(item);
+        } else if (role === "flow") {
+          el.style.opacity = "0";
+          flows.push(el);
         } else if (role === "node") {
           if (step === "1") {
             el.style.opacity = "0";
@@ -886,6 +909,10 @@
           } else {
             el.style.filter = "";
           }
+        }
+
+        for (const el of flows) {
+          el.style.opacity = n2p.toFixed(3);
         }
 
         if (t < totalDur) {

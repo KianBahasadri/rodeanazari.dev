@@ -164,6 +164,17 @@ describe("margin-game.js circuit logic", () => {
     assert.ok(right6.includes('data-stage="6" data-role="feed"'));
     assert.ok(right6.includes('data-secret="1"'));
   });
+
+  it("renders flowing electricity overlays only on lit puzzle wires", () => {
+    const off = evaluateCircuit(stateFromBits(new Array(12).fill(0)));
+    const svgOff = buildLeftSvg(off, 1, 180, 1400);
+    assert.ok(!svgOff.includes("mg-wire-flow"), "unlit wires must not emit electricity overlay");
+
+    const on = evaluateCircuit({ a0: 1, a1: 1 });
+    const svgOn = buildLeftSvg(on, 2, 180, 1400);
+    const flowCount = (svgOn.match(/class="mg-wire-flow"/g) || []).length;
+    assert.ok(flowCount >= 4, `expected >= 4 flowing lit wires, got ${flowCount}`);
+  });
 });
 
 describe("bg-circuit.js grid and routing helpers", () => {
