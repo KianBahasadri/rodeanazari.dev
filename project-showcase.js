@@ -15,6 +15,7 @@
   const PROJECT_DETAILS = {
     "riscv-rv32i-tmr-core": {
       displayTitle: "RISC-V CPU (Doom + AI)",
+      cardTitle: "Fault-Tolerant RISC-V CPU & AI Accelerator (SystemVerilog / Sky130 ASIC)",
       category: "FPGA · ASIC · ML",
       focus: ["fpga", "hardware", "aerospace", "embedded"],
       tags: ["SystemVerilog", "RV32IM", "TMR Fault-Tol", "Sky130 GDSII"],
@@ -31,12 +32,18 @@
       ],
       gallery: [
         { src: "images/riscv-doom-gameplay.webp", caption: "Doom E1M1 running live on the Arty A7-100T RV32IM SoC" },
-        { src: "https://raw.githubusercontent.com/RodeanAzari/riscv-rv32i-tmr-core/main/docs/img/vivado/phase-e/device.png", caption: "Vivado device view — TMR copies A/B/C + voter" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/riscv-rv32i-tmr-core/main/docs/img/fpgafirstlight.jpg", caption: "First light bring-up on the Digilent Arty A7-100T" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/riscv-rv32i-tmr-core/main/docs/img/asic/run1/layout.png", caption: "Full Sky130 ASIC GDSII layout in KLayout (DRC/LVS clean)" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/riscv-rv32i-tmr-core/main/docs/img/asic/run1/layout-zoom.png", caption: "Zoomed Sky130 standard-cell placement in KLayout" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/riscv-rv32i-tmr-core/main/docs/img/vivado/phase-e/device.png", caption: "Vivado device view — TMR copies A/B/C + voter" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/riscv-rv32i-tmr-core/main/docs/img/vivado/phase-f/device-dsp.png", caption: "DSP48E1 slice packing 2 INT8 MACs for the systolic array" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/riscv-rv32i-tmr-core/main/docs/img/vivado/doom/device.png", caption: "Vivado routed device view — full Doom SoC with DDR3 cache" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/riscv-rv32i-tmr-core/main/docs/img/floorplan_board_core.svg", caption: "SoC and FPGA board floorplan diagram" },
       ],
     },
     "ccsds-meteor-lrpt-receiver": {
       displayTitle: "Weather Satellite Receiver",
+      cardTitle: "Live Weather Satellite RF Receiver (SystemVerilog FPGA & C++)",
       category: "FPGA · RF / DSP",
       focus: ["fpga", "hardware", "aerospace", "embedded"],
       tags: ["SystemVerilog", "72k OQPSK", "CCSDS FEC", "C++ Ground Stn"],
@@ -51,12 +58,19 @@
         "Includes C++ ground station tooling comparing FPGA output directly against SatDump reference frames.",
       ],
       gallery: [
-        { src: "images/ccsds-meteor-lrpt-receiver.webp", caption: "Full outdoor snow capture setup: V-dipole, LNA, RTL-SDR, and Arty A7" },
-        { src: "https://raw.githubusercontent.com/RodeanAzari/ccsds-meteor-lrpt-receiver/main/docs/media/2026-11-21_phase-e_msu-mr-board-vs-satdump.jpg", caption: "MSU-MR satellite imagery: FPGA board vs. SatDump golden decode" },
+        { src: "images/ccsds-meteor-lrpt-receiver.webp", caption: "Outdoor snow capture setup: V-dipole, SAWbird+ LNA, RTL-SDR & Arty A7" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/ccsds-meteor-lrpt-receiver/main/docs/media/2026-11-21_phase-e_msu-mr-board-vs-satdump.jpg", caption: "Meteor-M N2-4 MSU-MR satellite imagery: FPGA board vs. SatDump golden decode" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/ccsds-meteor-lrpt-receiver/main/docs/media/2026-11-23_phase-f_msu-mr-gs-image.jpg", caption: "Full decoded satellite pass rendered by the C++ ground station" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/ccsds-meteor-lrpt-receiver/main/docs/media/2026-11-24_phase-f_gs-view.gif", caption: "Live C++ ground station (gs-view) replaying the real pass from FPGA" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/ccsds-meteor-lrpt-receiver/main/docs/media/2026-11-23_phase-c_constellation-lock-real.gif", caption: "Real satellite pass OQPSK carrier constellation lock on FPGA" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/ccsds-meteor-lrpt-receiver/main/docs/media/2026-11-07_phase-b_arty-ethernet.webp", caption: "Digilent Arty A7-100T wired over Ethernet & USB for live I/Q streaming" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/ccsds-meteor-lrpt-receiver/main/docs/media/2026-11-08_phase-e_ber-board.png", caption: "Measured FPGA hardware BER vs. Eb/N0 before and after Viterbi + RS FEC" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/ccsds-meteor-lrpt-receiver/main/docs/media/2026-11-24_phase-e_vivado-device.png", caption: "Vivado routed device view of the full LRPT receiver on Artix-7" },
       ],
     },
     "fpga-itch-orderbook": {
       displayTitle: "FPGA Market Order Book",
+      cardTitle: "Ultra-Low-Latency HFT Market Order Book (FPGA / SystemVerilog / Ethernet)",
       category: "FPGA · HFT",
       focus: ["fpga", "hardware"],
       tags: ["SystemVerilog", "NASDAQ ITCH 5.0", "Ethernet/UDP", "BRAM"],
@@ -71,12 +85,19 @@
         "Verified message-by-message against a Python golden model across a full trading day on real AAPL data.",
       ],
       gallery: [
-        { src: "images/fpga-itch-orderbook.webp", caption: "Bench setup: oscilloscope on Arty Pmod pins + live order book" },
+        { src: "images/fpga-itch-orderbook.webp", caption: "Bench setup: Rigol oscilloscope on Arty Pmod pins + live order book" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/fpga-itch-orderbook/main/docs/media/2026-11-23_phase-e_scope-t2-t1-cursors.webp", caption: "Rigol oscilloscope cursors measuring hardware tick-to-trade latency (T2 − T1)" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/fpga-itch-orderbook/main/docs/media/2026-11-09_phase-d_board-full-day-bbo.gif", caption: "Live FPGA order book streaming AAPL's full trading day BBO" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/fpga-itch-orderbook/main/docs/media/2026-11-09_phase-d_board-vs-model-bbo-day.png", caption: "Full-day FPGA BBO trace overlaid against Python golden model" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/fpga-itch-orderbook/main/docs/media/2026-11-11_phase-e_board-latency-t2-t1.png", caption: "Hardware T2 − T1 latency histogram on the Arty A7 (AAPL full day)" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/fpga-itch-orderbook/main/docs/media/2026-11-13_phase-e_board-t2-t0-ct-vs-sf.png", caption: "Cut-through vs. store-and-forward wire-to-output latency (T2 − T0)" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/fpga-itch-orderbook/main/docs/media/2026-11-21_phase-b_ila-frame-mii-to-decoder.png", caption: "Vivado ILA capture of Ethernet MII frame entering the ITCH decoder" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/fpga-itch-orderbook/main/docs/media/2026-11-21_phase-f_vivado-device.png", caption: "Vivado routed device view of the ITCH 5.0 order book pipeline" },
       ],
     },
     Northstake: {
       displayTitle: "Northstake",
+      cardTitle: "Construction Tender Compliance & Risk Platform (Full-Stack Web App)",
       category: "WEB · SAAS",
       focus: [],
       tags: ["Construction Tech", "Tender Analysis", "Compliance", "Web App"],
@@ -96,6 +117,7 @@
     },
     locationtransform: {
       displayTitle: "Location Transform",
+      cardTitle: "Real-Time Fourier Epicycle Map Engine (Rust / WebAssembly / TypeScript)",
       category: "RUST · WASM",
       focus: [],
       tags: ["Rust", "WebAssembly", "TypeScript", "Fourier DFT"],
@@ -111,11 +133,15 @@
       ],
       gallery: [
         { src: "images/locationtransform.webp", caption: "Fourier epicycle animation converging on Italy's border" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/locationtransform/main/docs/media/hero.gif", caption: "Live animated Fourier epicycles tracing geographic borders in Rust/WASM" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/locationtransform/main/docs/media/italy-islands.png", caption: "50-term multi-island decomposition: mainland, Sicily & Sardinia" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/locationtransform/main/docs/media/paris-osm.png", caption: "OpenStreetMap boundary extraction and Fourier trace of Paris" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/locationtransform/main/docs/media/colorado-ringing.png", caption: "Gibbs ringing analysis on sharp rectangular borders (Colorado)" },
       ],
     },
     "DMA-Engine": {
       displayTitle: "Linux PCIe DMA Driver",
+      cardTitle: "Custom PCIe Hardware DMA Driver & Emulator (Linux Kernel C / QEMU)",
       category: "LINUX KERNEL",
       focus: ["hardware", "embedded"],
       tags: ["C", "Linux Driver", "QEMU PCIe", "MSI / BAR0"],
@@ -131,11 +157,15 @@
       ],
       gallery: [
         { src: "images/DMA-Engine.webp", caption: "dmademo live benchmark suite inside the QEMU Linux guest" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/DMA-Engine/main/docs/imgs/dmademo-guest.gif", caption: "Animated QEMU guest run exercising all three DMA submission paths" },
         { src: "https://raw.githubusercontent.com/RodeanAzari/DMA-Engine/main/docs/imgs/latency-by-size.png", caption: "p50 and p99 DMA latency across transfer sizes (host vs. guest)" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/DMA-Engine/main/docs/imgs/latency-hist-host.png", caption: "Host-side DMA completion latency histograms" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/DMA-Engine/main/docs/imgs/latency-hist-guest-sync.png", caption: "QEMU guest synchronous DMA latency histogram" },
       ],
     },
     "linux-latency-suite": {
       displayTitle: "Linux Latency Analyzer",
+      cardTitle: "Real-Time Linux Kernel Jitter & Hardware Interrupt Profiler (C / PREEMPT_RT)",
       category: "LINUX · RT",
       focus: ["embedded", "robotics"],
       tags: ["C Harness", "PREEMPT_RT", "SMI Analysis", "Kernel Tuning"],
@@ -151,11 +181,18 @@
       ],
       gallery: [
         { src: "images/linux-latency-suite-knobs.webp", caption: "Per-knob p99.9 latency deltas across idle and loaded runs", fit: "contain" },
-        { src: "https://raw.githubusercontent.com/RodeanAzari/linux-latency-suite/main/docs/imgs/variance_vs_effect.png", caption: "Effect size vs. run-to-run reboot variance", fit: "contain" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/linux-latency-suite/main/docs/imgs/demo-smi.gif", caption: "hwgap catching a 2.09 ms hardware SMI stall live (56× normal jitter)", fit: "contain" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/linux-latency-suite/main/docs/imgs/demo-clock-guard.gif", caption: "clock_guard.py detecting and rejecting a thermally throttled cTDP run", fit: "contain" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/linux-latency-suite/main/docs/imgs/variance_vs_effect.png", caption: "Effect size vs. run-to-run reboot variance across kernel configs", fit: "contain" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/linux-latency-suite/main/docs/imgs/tails_idle.png", caption: "Latency tails per kernel configuration (idle)", fit: "contain" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/linux-latency-suite/main/docs/imgs/tails_loaded.png", caption: "Latency tails per kernel configuration (loaded)", fit: "contain" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/linux-latency-suite/main/docs/imgs/smi_stall_2ms.png", caption: "2.1 ms hardware SMI stall aligned with wakeup latency", fit: "contain" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/linux-latency-suite/main/docs/imgs/memlat_working_set.png", caption: "Memory hierarchy latency: 4 KiB vs. 2 MiB hugepages", fit: "contain" },
       ],
     },
     "polytopia-engine": {
       displayTitle: "Polytopia Strategy AI",
+      cardTitle: "Autonomous Strategy Game AI & Tree-Search Engine (C++20 / MCTS)",
       category: "C++ · AI / MCTS",
       focus: [],
       tags: ["C++20", "MCTS / PUCT", "Self-Play", "4X Simulator"],
@@ -171,11 +208,17 @@
       ],
       gallery: [
         { src: "images/polytopia-engine.webp", caption: "PUCT agent (Xin Xi) match replay beating RHEA baseline" },
-        { src: "https://raw.githubusercontent.com/RodeanAzari/polytopia-engine/main/docs/media/2026-11-13-p3-headline-tuned.png", caption: "Tuned PUCT win rate against each baseline agent", fit: "contain" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/polytopia-engine/main/docs/media/2026-11-11-hero-puct-vs-rhea.gif", caption: "Animated match replay: PUCT agent conquering RHEA baseline" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/polytopia-engine/main/docs/media/2026-11-13-p3-headline-tuned.png", caption: "Tuned PUCT win rate against each baseline (Wilson 95% CI)", fit: "contain" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/polytopia-engine/main/docs/media/2026-11-10-baseline-round-robin.png", caption: "Round-robin baseline win-rate matrix", fit: "contain" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/polytopia-engine/main/docs/media/2026-11-08-sim-speed.png", caption: "Random-playout speed: C++20 simulator vs. Tribes", fit: "contain" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/polytopia-engine/main/docs/media/2026-11-08-replay-viewer.png", caption: "Interactive game-state replay viewer" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/polytopia-engine/main/docs/media/2026-11-08-replay-viewer-fog.png", caption: "Replay viewer with fog-of-war visibility overlay" },
       ],
     },
     "serdes-lab": {
       displayTitle: "200G SerDes FPGA Lab",
+      cardTitle: "200 Gb/s High-Speed PAM4 SerDes Link Emulator (FPGA / SystemVerilog / FEC)",
       category: "FPGA · SERDES",
       focus: ["fpga", "hardware"],
       tags: ["SystemVerilog", "PAM4 802.3dj", "KP4 FEC", "Arty A7"],
@@ -190,12 +233,18 @@
         "Measures rare post-FEC codeword error rates near 10⁻¹² and burst distributions far faster than software sim.",
       ],
       gallery: [
-        { src: "images/serdes-lab.webp", caption: "Hardware noise histogram across 7.2e12 samples", fit: "contain" },
-        { src: "https://raw.githubusercontent.com/RodeanAzari/serdes-lab/main/docs/media/2026-11-05_phase-a_model-ber-waterfall.png", caption: "Channel BER waterfall curve vs. golden model", fit: "contain" },
+        { src: "images/serdes-lab.webp", caption: "Hardware noise histogram across 7.2e12 samples on Artix-7", fit: "contain" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/serdes-lab/main/docs/media/2026-11-11_phase-c_ila-ffe-eye.png", caption: "Vivado ILA capture of the equalized PAM4 FFE eye diagram", fit: "contain" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/serdes-lab/main/docs/media/2026-11-11_phase-c_ber-hw-vs-model.png", caption: "Hardware FPGA BER vs. bit-exact Python model", fit: "contain" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/serdes-lab/main/docs/media/2026-11-05_phase-a_model-ber-waterfall.png", caption: "200 Gb/s PAM4 channel BER waterfall curve", fit: "contain" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/serdes-lab/main/docs/media/2026-11-05_phase-a_pulse-responses.png", caption: "Emulated IEEE 802.3dj backplane channel pulse responses", fit: "contain" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/serdes-lab/main/docs/media/2026-11-07_phase-a_kp4-errors-per-codeword.png", caption: "KP4 RS(544,514) FEC symbol-error-per-codeword distribution", fit: "contain" },
+        { src: "https://raw.githubusercontent.com/RodeanAzari/serdes-lab/main/docs/media/2026-11-07_phase-a_serdespy-overlay.png", caption: "Channel model overlaid against serdespy reference", fit: "contain" },
       ],
     },
     "fpga-rs-core": {
       displayTitle: "Reed-Solomon Error Decoder",
+      cardTitle: "Space & High-Speed Reed-Solomon Error-Correction IP Core (SystemVerilog RTL)",
       category: "RTL IP · FEC",
       focus: ["fpga", "hardware", "aerospace"],
       tags: ["SystemVerilog", "CCSDS RS(255,223)", "KP4 RS(544,514)", "1 sym/clk"],
@@ -216,6 +265,7 @@
     },
     "fpga-eth-core": {
       displayTitle: "FPGA Ethernet & UDP Core",
+      cardTitle: "Hardware Ethernet MAC & UDP Network Stack IP Core (SystemVerilog FPGA)",
       category: "RTL IP · NET",
       focus: ["fpga", "hardware", "embedded"],
       tags: ["SystemVerilog", "10/100 MAC", "UDP Stack", "MII"],
@@ -236,6 +286,7 @@
     },
     "tb-common": {
       displayTitle: "FPGA Verification Toolkit",
+      cardTitle: "Automated FPGA Hardware Verification & AXI-Stream Framework (Python / cocotb)",
       category: "VERIFICATION",
       focus: ["fpga", "hardware"],
       tags: ["Python", "cocotb", "AXI4-Stream", "Scoreboard"],
@@ -261,6 +312,7 @@
     if (key && PROJECT_DETAILS[key]) return PROJECT_DETAILS[key];
     return {
       displayTitle: (project && project.name) || "Project",
+      cardTitle: (project && project.name) || "Project",
       category: "HARDWARE · SW",
       focus: [],
       tags: ["Project"],
@@ -378,6 +430,11 @@
     };
   }
 
+  function wrapProjectIndex(index, delta, count) {
+    if (count <= 0) return 0;
+    return ((index + delta) % count + count) % count;
+  }
+
   function getProjectFocusKeys(project) {
     const d = getProjectDetail(project);
     return Array.isArray(d.focus) ? d.focus : [];
@@ -391,6 +448,7 @@
       TOOLTIP_HIDE_DELAY_MS,
       getProjectDetail,
       getProjectFocusKeys,
+      wrapProjectIndex,
       computeTooltipPosition,
     };
   }
@@ -401,6 +459,8 @@
   let modalEls = null;
   let tooltipEls = null;
   let closeTimer = null;
+  let switchTimer = null;
+  let currentModalIdx = 0;
   let tipShowTimer = null;
   let tipHideTimer = null;
   let tipFadeTimer = null;
@@ -583,58 +643,99 @@
     backdrop.id = "projectModalBackdrop";
     backdrop.setAttribute("aria-hidden", "true");
     backdrop.innerHTML =
-      `<div class="pm-shell" id="projectModalShell" role="dialog" aria-modal="true" aria-labelledby="pmTitle">` +
-        `<div class="pm-head">` +
-          `<div class="pm-head-left">` +
-            `<span class="pm-led" aria-hidden="true"></span>` +
-            `<span class="pm-cat mono" id="pmCat">FPGA</span>` +
+      `<div class="pm-stage" id="projectModalStage">` +
+        `<button type="button" class="pm-nav pm-nav-prev" id="pmPrev" aria-label="Previous project">` +
+          `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>` +
+        `</button>` +
+        `<div class="pm-shell" id="projectModalShell" role="dialog" aria-modal="true" aria-labelledby="pmTitle">` +
+          `<div class="pm-head">` +
+            `<div class="pm-head-left">` +
+              `<span class="pm-led" aria-hidden="true"></span>` +
+              `<span class="pm-cat mono" id="pmCat">FPGA</span>` +
+              `<span class="pm-counter mono" id="pmCounter">1 / 12</span>` +
+            `</div>` +
+            `<button type="button" class="pm-close mono" id="pmClose" aria-label="Close project popup">ESC ×</button>` +
           `</div>` +
-          `<button type="button" class="pm-close mono" id="pmClose" aria-label="Close project popup">ESC ×</button>` +
+          `<div class="pm-body" id="pmBody">` +
+            `<div class="pm-col-media">` +
+              `<div class="pm-viewer" id="pmViewer"></div>` +
+              `<div class="pm-caption-row">` +
+                `<p class="pm-caption mono" id="pmCaption"></p>` +
+                `<span class="pm-photo-count mono" id="pmPhotoCount" hidden></span>` +
+              `</div>` +
+              `<div class="pm-thumbs" id="pmThumbs"></div>` +
+            `</div>` +
+            `<div class="pm-col-info">` +
+              `<h2 class="pm-title" id="pmTitle"></h2>` +
+              `<div class="pm-tags mono" id="pmTags"></div>` +
+              `<div class="pm-metrics" id="pmMetrics"></div>` +
+              `<p class="pm-desc" id="pmDesc"></p>` +
+              `<ul class="pm-highlights" id="pmHighlights"></ul>` +
+              `<div class="pm-foot" id="pmFoot"></div>` +
+            `</div>` +
+          `</div>` +
         `</div>` +
-        `<div class="pm-body" id="pmBody">` +
-          `<div class="pm-col-media">` +
-            `<div class="pm-viewer" id="pmViewer"></div>` +
-            `<p class="pm-caption mono" id="pmCaption"></p>` +
-            `<div class="pm-thumbs" id="pmThumbs"></div>` +
-          `</div>` +
-          `<div class="pm-col-info">` +
-            `<h2 class="pm-title" id="pmTitle"></h2>` +
-            `<div class="pm-tags mono" id="pmTags"></div>` +
-            `<div class="pm-metrics" id="pmMetrics"></div>` +
-            `<p class="pm-desc" id="pmDesc"></p>` +
-            `<ul class="pm-highlights" id="pmHighlights"></ul>` +
-            `<div class="pm-foot" id="pmFoot"></div>` +
-          `</div>` +
-        `</div>` +
+        `<button type="button" class="pm-nav pm-nav-next" id="pmNext" aria-label="Next project">` +
+          `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>` +
+        `</button>` +
       `</div>`;
 
     document.body.appendChild(backdrop);
 
+    const stage = backdrop.querySelector("#projectModalStage");
     const shell = backdrop.querySelector("#projectModalShell");
+    const body = backdrop.querySelector("#pmBody");
     const closeBtn = backdrop.querySelector("#pmClose");
+    const prevBtn = backdrop.querySelector("#pmPrev");
+    const nextBtn = backdrop.querySelector("#pmNext");
 
+    prevBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      stepProjectModal(-1);
+    });
+    nextBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      stepProjectModal(1);
+    });
     closeBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       closeProjectModal();
     });
     backdrop.addEventListener("click", (e) => {
-      if (e.target === backdrop) closeProjectModal();
+      if (e.target === backdrop || e.target === stage) closeProjectModal();
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && backdrop.classList.contains("is-visible")) {
+      if (!backdrop.classList.contains("is-visible")) return;
+      if (e.key === "Escape") {
         closeProjectModal();
+      } else if (e.key === "ArrowLeft") {
+        const tag = e.target && e.target.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        e.preventDefault();
+        stepProjectModal(-1);
+      } else if (e.key === "ArrowRight") {
+        const tag = e.target && e.target.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        e.preventDefault();
+        stepProjectModal(1);
       }
     });
 
     modalEls = {
       backdrop,
+      stage,
       shell,
+      body,
       closeBtn,
+      prevBtn,
+      nextBtn,
       cat: backdrop.querySelector("#pmCat"),
+      counter: backdrop.querySelector("#pmCounter"),
       title: backdrop.querySelector("#pmTitle"),
       tags: backdrop.querySelector("#pmTags"),
       viewer: backdrop.querySelector("#pmViewer"),
       caption: backdrop.querySelector("#pmCaption"),
+      photoCount: backdrop.querySelector("#pmPhotoCount"),
       thumbs: backdrop.querySelector("#pmThumbs"),
       metrics: backdrop.querySelector("#pmMetrics"),
       desc: backdrop.querySelector("#pmDesc"),
@@ -644,7 +745,7 @@
     return modalEls;
   }
 
-  function renderGalleryItem(els, item, projectName) {
+  function renderGalleryItem(els, item, projectName, index, total) {
     els.viewer.innerHTML = "";
     if (item.schematicType) {
       els.viewer.innerHTML = schematicSvg(item.schematicType);
@@ -652,29 +753,38 @@
       const img = document.createElement("img");
       img.src = item.src;
       img.alt = item.caption || projectName;
-      if (item.fit) img.style.objectFit = item.fit;
+      // Always contain inside modal viewer so no screenshot or chart is cropped
       els.viewer.appendChild(img);
     }
     els.caption.textContent = item.caption || "";
     els.caption.style.display = item.caption ? "" : "none";
+    if (total > 1) {
+      els.photoCount.textContent = `${index + 1} / ${total}`;
+      els.photoCount.hidden = false;
+    } else {
+      els.photoCount.hidden = true;
+    }
   }
 
-  function openProjectModal(idx) {
+  function populateProjectModal(idx) {
     if (typeof PROJECTS === "undefined" || !PROJECTS[idx]) return;
-    hideProjectTooltip(true);
-
+    currentModalIdx = idx;
     const p = PROJECTS[idx];
     const d = getProjectDetail(p);
     const els = ensureModal();
 
-    if (closeTimer) {
-      clearTimeout(closeTimer);
-      closeTimer = null;
-    }
-
-    lastTriggerEl = document.activeElement;
+    const total = PROJECTS.length;
+    const prevIdx = wrapProjectIndex(idx, -1, total);
+    const nextIdx = wrapProjectIndex(idx, 1, total);
+    const prevTitle = getProjectDetail(PROJECTS[prevIdx]).displayTitle;
+    const nextTitle = getProjectDetail(PROJECTS[nextIdx]).displayTitle;
 
     els.cat.textContent = d.category;
+    els.counter.textContent = `${idx + 1} / ${total}`;
+    els.prevBtn.title = `Previous: ${prevTitle}`;
+    els.prevBtn.setAttribute("aria-label", `Previous project: ${prevTitle}`);
+    els.nextBtn.title = `Next: ${nextTitle}`;
+    els.nextBtn.setAttribute("aria-label", `Next project: ${nextTitle}`);
     els.title.textContent = d.displayTitle;
 
     els.tags.innerHTML = "";
@@ -690,8 +800,9 @@
       : (p.image ? [{ src: p.image, caption: p.name }] : []);
 
     els.thumbs.innerHTML = "";
+    els.thumbs.scrollLeft = 0;
     if (gallery.length > 0) {
-      renderGalleryItem(els, gallery[0], p.name);
+      renderGalleryItem(els, gallery[0], p.name, 0, gallery.length);
       if (gallery.length > 1) {
         els.thumbs.style.display = "flex";
         gallery.forEach((item, gi) => {
@@ -707,7 +818,7 @@
           }
           btn.addEventListener("click", (e) => {
             e.stopPropagation();
-            renderGalleryItem(els, item, p.name);
+            renderGalleryItem(els, item, p.name, gi, gallery.length);
             for (const b of els.thumbs.querySelectorAll(".pm-thumb")) b.classList.remove("is-active");
             btn.classList.add("is-active");
             window.PortfolioAudio?.playSwitch(true);
@@ -756,6 +867,47 @@
       secBtn.textContent = "Live Demo ↗";
       els.foot.appendChild(secBtn);
     }
+  }
+
+  function stepProjectModal(delta) {
+    if (typeof PROJECTS === "undefined" || !PROJECTS.length) return;
+    const els = ensureModal();
+    if (!els.backdrop.classList.contains("is-visible")) return;
+
+    const nextIdx = wrapProjectIndex(currentModalIdx, delta, PROJECTS.length);
+    if (switchTimer) {
+      clearTimeout(switchTimer);
+      switchTimer = null;
+    }
+    window.PortfolioAudio?.playSwitch(true);
+    els.body.classList.add("is-switching");
+    switchTimer = setTimeout(() => {
+      populateProjectModal(nextIdx);
+      els.body.scrollTop = 0;
+      requestAnimationFrame(() => {
+        els.body.classList.remove("is-switching");
+      });
+      switchTimer = null;
+    }, 95);
+  }
+
+  function openProjectModal(idx) {
+    if (typeof PROJECTS === "undefined" || !PROJECTS[idx]) return;
+    hideProjectTooltip(true);
+
+    const els = ensureModal();
+    if (closeTimer) {
+      clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+    if (switchTimer) {
+      clearTimeout(switchTimer);
+      switchTimer = null;
+    }
+
+    lastTriggerEl = document.activeElement;
+    els.body.classList.remove("is-switching");
+    populateProjectModal(idx);
 
     els.backdrop.classList.remove("is-open");
     els.backdrop.classList.add("is-visible");
@@ -796,7 +948,7 @@
       card.type = "button";
       card.className = "card";
       card.setAttribute("data-project-idx", String(idx));
-      card.setAttribute("aria-label", d.displayTitle);
+      card.setAttribute("aria-label", d.cardTitle || d.displayTitle);
 
       const media = document.createElement("div");
       media.className = "card-media";
@@ -858,7 +1010,7 @@
 
       const title = document.createElement("h3");
       title.className = "card-title";
-      title.textContent = d.displayTitle;
+      title.textContent = d.cardTitle || d.displayTitle;
 
       const cat = document.createElement("span");
       cat.className = "card-cat mono";
@@ -906,5 +1058,6 @@
   window.showProjectTooltip = showProjectTooltip;
   window.hideProjectTooltip = hideProjectTooltip;
   window.openProjectModal = openProjectModal;
+  window.stepProjectModal = stepProjectModal;
   window.closeProjectModal = closeProjectModal;
 })();

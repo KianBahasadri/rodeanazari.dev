@@ -14,6 +14,7 @@ const {
   TOOLTIP_HIDE_DELAY_MS,
   getProjectDetail,
   getProjectFocusKeys,
+  wrapProjectIndex,
   computeTooltipPosition,
 } = require(path.join(ROOT, "project-showcase.js"));
 const {
@@ -492,5 +493,43 @@ describe("project-showcase.js clean cards, large hover tooltip, and click-only m
     assert.ok(html.includes('id="vibeHideBtn"'));
     assert.ok(html.includes("Click here to hide all vibe-coded projects."));
     assert.ok(html.includes("None of these projects are vibe-coded."));
+  });
+
+  it("wraps modal gallery indices, expands photo galleries, uses contain fit, and sets descriptive cardTitles", () => {
+    assert.equal(wrapProjectIndex(0, -1, 12), 11);
+    assert.equal(wrapProjectIndex(11, 1, 12), 0);
+    assert.equal(wrapProjectIndex(1, -1, 12), 0);
+    assert.equal(wrapProjectIndex(1, 1, 12), 2);
+    assert.equal(wrapProjectIndex(3, 1, 0), 0);
+
+    const code = fs.readFileSync(path.join(ROOT, "projects.js"), "utf8");
+    const projects = vm.runInNewContext(`${code}\nPROJECTS;`);
+    const expandedRepos = [
+      "riscv-rv32i-tmr-core",
+      "ccsds-meteor-lrpt-receiver",
+      "fpga-itch-orderbook",
+      "locationtransform",
+      "DMA-Engine",
+      "linux-latency-suite",
+      "polytopia-engine",
+      "serdes-lab",
+    ];
+    for (const p of projects) {
+      const d = getProjectDetail(p);
+      assert.ok(d.cardTitle && d.cardTitle.length >= 30, `cardTitle too short for ${p.name}: ${d.cardTitle}`);
+      assert.notEqual(d.cardTitle, "Northstake");
+      assert.notEqual(d.cardTitle, "Location Transform");
+      assert.notEqual(d.cardTitle, "tb-common");
+      if (p.repo && expandedRepos.includes(p.repo)) {
+        assert.ok(d.gallery.length >= 4, `expected >=4 gallery items for ${p.repo}, got ${d.gallery.length}`);
+      }
+    }
+
+    const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+    const viewerImgBlock = html.match(/\.pm-viewer img\s*\{[\s\S]*?\}/);
+    assert.ok(viewerImgBlock, "missing .pm-viewer img rule");
+    assert.ok(viewerImgBlock[0].includes("object-fit: contain"), ".pm-viewer img must use object-fit: contain");
+    assert.ok(!viewerImgBlock[0].includes("object-fit: cover"), ".pm-viewer img must not crop with cover");
+    assert.ok(html.includes(".pm-stage") && html.includes(".pm-nav"));
   });
 });
